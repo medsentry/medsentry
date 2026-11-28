@@ -17,6 +17,7 @@ import '../screens/certificates_screen.dart';
 import '../screens/sync_screen.dart';
 import '../screens/rhu_management_screen.dart';
 import '../screens/facility_detail_screen.dart';
+import '../screens/terms_acceptance_screen.dart';
 import '../widgets/app_shell.dart';
 import '../providers/providers.dart';
 import '../models/user.dart';
@@ -36,6 +37,53 @@ bool _canAccessRoute(User user, String path) {
   if (path.startsWith('/documents')) return user.canManageDocuments;
   if (path.startsWith('/patients')) return user.canAccessPatientRecords;
   return true;
+}
+
+String? _permittedLocation(User user, String? location) {
+  if (location == null || location.isEmpty) return null;
+  final uri = Uri.tryParse(location);
+  if (uri == null ||
+      uri.hasScheme ||
+      uri.hasAuthority ||
+      !uri.path.startsWith('/') ||
+      uri.path == '/terms' ||
+      uri.path.startsWith('/login') ||
+      !_canAccessRoute(user, uri.path)) {
+    return null;
+  }
+  return uri.toString();
+}
+
+String? _intendedLocation(User user, GoRouterState state) {
+  if (state.uri.path == '/login') {
+    final redirect = _permittedLocation(
+      user,
+      state.uri.queryParameters['redirect'],
+    );
+    if (redirect != null) return redirect;
+  }
+
+  if (state.uri.path == '/' || state.uri.path == '/login') {
+    return _permittedLocation(
+      user,
+      NavigationMemory.instance.lastLocation(user.id),
+    );
+  }
+
+  if (state.uri.path == '/terms') {
+    return _permittedLocation(user, state.uri.queryParameters['continue']);
+  }
+
+  return _permittedLocation(user, state.uri.toString());
+}
+
+String _termsLocation(User user, GoRouterState state) {
+  final intended = _intendedLocation(user, state);
+  if (intended == null) return '/terms';
+  return Uri(
+    path: '/terms',
+    queryParameters: {'continue': intended},
+  ).toString();
 }
 
 class _RouterRefreshListenable extends ChangeNotifier {
@@ -97,9 +145,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           currentUser = null;
         }
 
+        if (currentUser != null) {
+          final bool accepted;
+          try {
+            accepted = await ref
+                .read(termsAcceptanceServiceProvider)
+                .hasAcceptedCurrent(currentUser.id);
+          } catch (error, stackTrace) {
+            debugPrint(
+              'Terms acceptance status could not be verified: '
+              '$error\n$stackTrace',
+            );
+            return state.uri.path == '/terms'
+                ? null
+                : _termsLocation(currentUser, state);
+          }
+
+          if (!accepted) {
+            return state.uri.path == '/terms'
+                ? null
+                : _termsLocation(currentUser, state);
+          }
+          if (state.uri.path == '/terms') {
+            return _intendedLocation(currentUser, state) ??
+                currentUser.homePath;
+          }
+        }
+
         if (currentUser == null && !isLoginRoute) {
           final fullTarget = state.uri.toString();
-          if (fullTarget.isNotEmpty && fullTarget != '/' && fullTarget != '/login') {
+          if (fullTarget.isNotEmpty &&
+              fullTarget != '/' &&
+              fullTarget != '/login') {
             return '/login?redirect=${Uri.encodeComponent(fullTarget)}';
           }
           return '/login';
@@ -179,6 +256,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'login',
         builder: (context, state) =>
             LoginScreen(locked: state.uri.queryParameters['locked'] == '1'),
+      ),
+      GoRoute(
+        path: '/terms',
+        name: 'terms',
+        builder: (context, state) => TermsAcceptanceScreen(
+          continueTo: state.uri.queryParameters['continue'],
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
