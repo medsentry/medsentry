@@ -1,4 +1,5 @@
 import 'dart:ui' show ImageFilter;
+import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,11 +15,13 @@ import '../utils/rate_limiter.dart';
 import '../widgets/app_form_dialog.dart';
 import '../widgets/otp_verification_panel.dart';
 import '../widgets/system_logo.dart';
+import '../widgets/terms_document_view.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   final bool locked;
+  final BiometricAuthService? biometricAuth;
 
-  const LoginScreen({super.key, this.locked = false});
+  const LoginScreen({super.key, this.locked = false, this.biometricAuth});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -46,7 +49,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _emailError;
   String? _passwordFieldError;
   String? _pinFieldError;
-  final BiometricAuthService _biometricAuth = createBiometricAuthService();
+  String? _termsAcceptedEmail;
+  String? _termsCheckedEmail;
+  String? _termsLookupEmail;
+  String? _termsLookupError;
+  int _termsLookupGeneration = 0;
+  bool _termsLookupLoading = false;
+  late final BiometricAuthService _biometricAuth =
+      widget.biometricAuth ?? createBiometricAuthService();
+
+  String get _termsEmailForLogin =>
+      (_sessionLocked ? _lastUserEmail : _emailController.text)
+          ?.trim()
+          .toLowerCase() ??
+      '';
+
+  bool get _hasCurrentTermsAcceptance =>
+      _termsAcceptedEmail == _termsEmailForLogin;
+
+  bool get _hasCheckedTerms =>
+      _termsCheckedEmail == _termsEmailForLogin &&
+      _termsEmailForLogin.isNotEmpty;
 
   @override
   void initState() {
@@ -110,6 +133,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _emailController.text = email;
         }
       });
+      if (email != null) await _refreshTermsAcceptance(email);
       return;
     }
 
@@ -123,6 +147,148 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _passwordController.clear();
       _pinController.clear();
     });
+  }
+
+  Future<void> _refreshTermsAcceptance(String email) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (_termsLookupEmail == normalizedEmail) return;
+
+    final generation = ++_termsLookupGeneration;
+    _termsLookupEmail = normalizedEmail;
+    _termsCheckedEmail = null;
+    if (mounted) {
+      setState(() {
+        if (_termsAcceptedEmail != normalizedEmail) {
+          _termsAcceptedEmail = null;
+        }
+        _termsLookupError = null;
+        _termsLookupLoading = normalizedEmail.isNotEmpty;
+      });
+    }
+
+    if (normalizedEmail.isEmpty) return;
+
+    try {
+      final accepted = await ref
+          .read(termsAcceptanceServiceProvider)
+          .hasAcceptedCurrentForEmail(normalizedEmail);
+      if (!mounted || generation != _termsLookupGeneration) return;
+      setState(() {
+        _termsAcceptedEmail = accepted ? normalizedEmail : null;
+        _termsLookupError = null;
+        _termsLookupLoading = false;
+      });
+    } catch (error) {
+      debugPrint('Terms acceptance lookup failed: $error');
+      if (!mounted || generation != _termsLookupGeneration) return;
+      setState(() {
+        _termsAcceptedEmail = null;
+        _termsLookupError =
+            'Unable to verify your Terms and Conditions acceptance. '
+            'You can accept the current terms to continue.';
+        _termsLookupLoading = false;
+      });
+    }
+  }
+
+  bool _hasTermsConsentForEmail(String email) {
+    final normalizedEmail = email.trim().toLowerCase();
+    return normalizedEmail.isNotEmpty &&
+        (_termsAcceptedEmail == normalizedEmail ||
+            _termsCheckedEmail == normalizedEmail);
+  }
+
+  Future<bool> _ensureTermsConsent(String email) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty) return false;
+    if (_hasTermsConsentForEmail(normalizedEmail)) return true;
+
+    try {
+      final accepted = await ref
+          .read(termsAcceptanceServiceProvider)
+          .hasAcceptedCurrentForEmail(normalizedEmail);
+      if (accepted && mounted) {
+        setState(() {
+          _termsAcceptedEmail = normalizedEmail;
+          _termsLookupError = null;
+          _termsLookupLoading = false;
+        });
+      }
+      return accepted;
+    } catch (error) {
+      debugPrint('Terms acceptance check failed: $error');
+      if (mounted) {
+        setState(() {
+          _termsLookupError =
+              'Unable to verify your Terms and Conditions acceptance. '
+              'You can accept the current terms to continue.';
+          _termsLookupLoading = false;
+        });
+      }
+      return false;
+    }
+  }
+
+  Future<bool> _requireTermsConsent() async {
+    if (await _ensureTermsConsent(_termsEmailForLogin)) return true;
+    if (!mounted) return false;
+    const message = 'Please accept the Terms and Conditions before continuing.';
+    setState(() => _error = message);
+    AppNotification.warning(title: 'Acceptance Required', message: message);
+    return false;
+  }
+
+  void _setTermsChecked(bool? checked) {
+    final email = _termsEmailForLogin;
+    setState(() {
+      _termsCheckedEmail = checked == true && email.isNotEmpty ? email : null;
+      _error = null;
+    });
+  }
+
+  Future<void> _showTermsDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Terms and Conditions'),
+        content: const SizedBox(
+          width: 560,
+          height: 480,
+          child: TermsDocumentView(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _recordTermsAcceptance(User user) async {
+    final service = ref.read(termsAcceptanceServiceProvider);
+    if (await service.hasAcceptedCurrent(user.id)) {
+      if (mounted) {
+        setState(() {
+          _termsAcceptedEmail = user.email.trim().toLowerCase();
+          _termsCheckedEmail = null;
+        });
+      }
+      return;
+    }
+
+    if (!_hasTermsConsentForEmail(_termsEmailForLogin)) {
+      throw StateError('Terms and Conditions acceptance is required.');
+    }
+    await service.recordAcceptance(user.id);
+    if (mounted) {
+      setState(() {
+        _termsAcceptedEmail = user.email.trim().toLowerCase();
+        _termsCheckedEmail = null;
+        _termsLookupError = null;
+      });
+    }
   }
 
   @override
@@ -154,6 +320,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// Finishes a successful password or OTP login: remembers the email choice,
   /// publishes the user and navigates to their home.
   Future<void> _completeLogin(User user) async {
+    try {
+      await _recordTermsAcceptance(user);
+    } catch (error) {
+      debugPrint('Terms acceptance could not be saved: $error');
+      AppNotification.error(
+        title: 'Unable to Save Acceptance',
+        message:
+            'Your Terms and Conditions acceptance could not be saved. '
+            'Please try again before signing in.',
+      );
+      if (mounted) {
+        setState(() {
+          _otpChallenge = null;
+          _isLoading = false;
+          _error =
+              'Your Terms and Conditions acceptance could not be saved. '
+              'Please try again.';
+        });
+      }
+      return;
+    }
+
     final db = ref.read(databaseProvider);
     await db.setRememberMe(_rememberMe);
     await db.setRememberedEmail(_rememberMe ? user.email : null);
@@ -208,6 +396,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
 
+    if (!await _requireTermsConsent()) return;
+
     setState(() {
       _isLoading = true;
       _error = null;
@@ -236,6 +426,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         final user = await authRepo.loginWithPin(pin);
         if (user != null) {
           pinRateLimiter.reset('pin_login');
+          await _recordTermsAcceptance(user);
           AppNotification.success(
             title: 'Welcome Back!',
             message: 'Login successful.',
@@ -319,6 +510,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _loginWithBiometrics() async {
+    if (!await _requireTermsConsent()) return;
+
     setState(() {
       _isLoading = true;
       _error = null;
@@ -333,6 +526,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         final authRepo = ref.read(authRepositoryProvider);
         final user = await authRepo.loginWithBiometrics();
         if (user != null && mounted) {
+          await _recordTermsAcceptance(user);
+          if (!mounted) return;
           AppNotification.success(
             title: 'Welcome Back!',
             message: 'Biometric authentication successful.',
@@ -642,6 +837,84 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  Widget _buildTermsAcceptance(_LoginPalette palette, ButtonStyle linkStyle) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_hasCurrentTermsAcceptance)
+          Row(
+            children: [
+              Icon(Icons.check_circle_outline, color: palette.accent, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Current Terms and Conditions accepted',
+                  style: TextStyle(color: palette.muted, fontSize: 14),
+                ),
+              ),
+            ],
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 32,
+                height: 40,
+                child: Checkbox(
+                  key: const ValueKey('terms-acceptance-checkbox'),
+                  value: _hasCheckedTerms,
+                  activeColor: palette.accent,
+                  checkColor: palette.onAccent,
+                  side: BorderSide(color: palette.hint, width: 1.3),
+                  onChanged: _isLoading ? null : _setTermsChecked,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.roundedXs,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    'I have read and accept the Terms and Conditions',
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 14,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        if (_termsLookupLoading) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Checking saved acceptance...',
+            style: TextStyle(color: palette.muted, fontSize: 12),
+          ),
+        ],
+        if (_termsLookupError != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            _termsLookupError!,
+            style: TextStyle(color: palette.error, fontSize: 13, height: 1.3),
+          ),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _showTermsDialog,
+            style: linkStyle,
+            child: const Text('View Terms and Conditions'),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Label sits above its input so it stays readable while typing.
   Widget _labeledField(_LoginPalette palette, String label, Widget field) {
     return Column(
@@ -842,6 +1115,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       _error = null;
                     });
                   }
+                  unawaited(_refreshTermsAcceptance(_emailController.text));
                 },
                 onSubmitted: (_) => _submitFromEmailField(),
               ),
@@ -991,6 +1265,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       width: 20,
                       height: 20,
                       child: Checkbox(
+                        key: const ValueKey('remember-me-checkbox'),
                         value: _rememberMe,
                         activeColor: palette.accent,
                         checkColor: palette.onAccent,
@@ -1021,6 +1296,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ],
         ),
+
+        const SizedBox(height: 10),
+        _buildTermsAcceptance(palette, linkStyle),
 
         if (_error != null) ...[
           const SizedBox(height: 14),

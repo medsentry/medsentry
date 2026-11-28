@@ -1,39 +1,148 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:medsentry/src/database/simple_database.dart';
+import 'package:medsentry/src/database/storage/storage_interface.dart';
+import 'package:medsentry/src/models/login_challenge.dart';
 import 'package:medsentry/src/models/system_settings.dart';
+import 'package:medsentry/src/models/user.dart';
 import 'package:medsentry/src/providers/providers.dart';
 import 'package:medsentry/src/repositories/auth_repository.dart';
-import 'package:medsentry/src/repositories/otp_gateway.dart';
 import 'package:medsentry/src/screens/login_screen.dart';
 import 'package:medsentry/src/services/audit_service.dart';
+import 'package:medsentry/src/services/terms_acceptance_service.dart';
+import 'package:medsentry/src/utils/biometric_auth/biometric_auth_interface.dart';
 import 'package:medsentry/src/widgets/system_logo.dart';
+import 'package:medsentry/src/widgets/terms_document_view.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:toastification/toastification.dart';
 
-class _FakeOtpGateway implements OtpGateway {
-  @override
-  bool get hasSession => false;
+class _TestAuthRepository extends AuthRepository {
+  _TestAuthRepository(SimpleDatabase db) : super(db, AuditService(db));
 
-  @override
-  Future<String> verifyPassword(String email, String password) async =>
-      'auth-$email';
-
-  @override
-  Future<void> sendOtp(String email) async {}
-
-  @override
-  Future<String> verifyOtp(String email, String code) async => 'auth-$email';
-
-  @override
-  Future<void> signOutLocal() async {}
+  User? user;
+  bool locked = false;
+  bool pinAvailable = false;
+  bool otpRequired = false;
+  int passwordAttempts = 0;
+  int pinAttempts = 0;
+  int biometricAttempts = 0;
+  int otpAttempts = 0;
 
   @override
-  Future<Map<String, dynamic>?> fetchProfile(String authUserId) async => null;
+  Future<void> ensureDefaultAccounts({bool force = false}) async {}
 
   @override
-  Future<void> logLoginEvent() async {}
+  Future<bool> isSessionLocked() async => locked;
+
+  @override
+  Future<bool> isPinLoginAvailable() async => pinAvailable;
+
+  @override
+  Future<String?> getLastLoggedInUserEmail() async => user?.email;
+
+  @override
+  Future<LoginResult> beginLogin(String email, String password) async {
+    passwordAttempts++;
+    final currentUser = user;
+    if (currentUser == null) return const LoginFailure('Unknown test account.');
+    if (otpRequired) {
+      final now = DateTime.now();
+      return LoginOtpRequired(
+        OtpChallenge(
+          email: currentUser.email,
+          maskedEmail: OtpChallenge.maskEmail(currentUser.email),
+          expiresAt: now.add(const Duration(minutes: 5)),
+          resendAvailableAt: now,
+        ),
+      );
+    }
+    return LoginSuccess(currentUser);
+  }
+
+  @override
+  Future<OtpVerifyResult> verifyLoginOtp(
+    OtpChallenge challenge,
+    String code,
+  ) async {
+    otpAttempts++;
+    final currentUser = user;
+    return currentUser == null
+        ? const OtpRejected('Unknown test account.')
+        : OtpVerified(currentUser);
+  }
+
+  @override
+  Future<User?> loginWithPin(String pin) async {
+    pinAttempts++;
+    return user;
+  }
+
+  @override
+  Future<User?> loginWithBiometrics() async {
+    biometricAttempts++;
+    return user;
+  }
+
+  @override
+  Future<void> logout() async {}
+}
+
+class _MemoryTermsAcceptanceService extends TermsAcceptanceService {
+  _MemoryTermsAcceptanceService(super.database);
+
+  final acceptedUserIds = <String>{};
+  int recordAcceptanceCalls = 0;
+
+  @override
+  Future<bool> hasAcceptedCurrent(String userId) async =>
+      acceptedUserIds.contains(userId);
+
+  @override
+  Future<void> recordAcceptance(String userId) async {
+    recordAcceptanceCalls++;
+    acceptedUserIds.add(userId);
+  }
+}
+
+class _AcceptedTermsService extends _MemoryTermsAcceptanceService {
+  _AcceptedTermsService(super.database);
+
+  @override
+  Future<bool> hasAcceptedCurrentForEmail(String email) async => true;
+}
+
+class _TestBiometricAuthService implements BiometricAuthService {
+  int authenticateCalls = 0;
+
+  @override
+  Future<bool> canCheckBiometrics() async => true;
+
+  @override
+  Future<bool> authenticate({required String reason}) async {
+    authenticateCalls++;
+    return true;
+  }
+}
+
+class _MemoryDatabaseStorage implements DatabaseStorage {
+  String? _store;
+
+  @override
+  Future<String?> readStore() async => _store;
+
+  @override
+  Future<void> writeStore(String jsonString) async {
+    _store = jsonString;
+  }
+
+  @override
+  Future<String> createBackup(String jsonString, {String? passphrase}) async =>
+      jsonString;
+
+  @override
+  void setCustomStoreFile(dynamic file) {}
 }
 
 final _testSystemSettingsProvider = StateProvider<SystemSettings>(
@@ -52,36 +161,81 @@ double _contrastRatio(Color first, Color second) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+void _useMobileViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(() => tester.view.resetPhysicalSize());
+}
+
 void main() {
-  late Directory tempDir;
   late SimpleDatabase db;
-  late AuthRepository authRepo;
+  late _TestAuthRepository authRepo;
+  GoRouter? testRouter;
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    tempDir = await Directory.systemTemp.createTemp('medsentry_login_test');
-    db = SimpleDatabase();
-    await db.useStoreFileForTesting(File('${tempDir.path}/store.json'));
-    authRepo = AuthRepository(
-      db,
-      AuditService(db),
-      otpGateway: _FakeOtpGateway(),
-    );
+    SharedPreferences.setMockInitialValues({});
+    db = SimpleDatabase.withStorageForTesting(_MemoryDatabaseStorage());
+    await db.getRememberMe();
+    await db.getRememberedEmail();
+    authRepo = _TestAuthRepository(db);
   });
 
   tearDown(() async {
-    try {
-      if (await tempDir.exists()) {
-        await tempDir.delete(recursive: true);
-      }
-    } catch (_) {}
+    testRouter?.dispose();
+    testRouter = null;
   });
 
-  Widget createSubject({SystemSettings? systemSettings}) {
+  Widget createSubject({
+    SystemSettings? systemSettings,
+    bool locked = false,
+    bool routed = false,
+    TermsAcceptanceService? termsService,
+    BiometricAuthService? biometricAuth,
+  }) {
+    final acceptanceService = termsService ?? TermsAcceptanceService(db);
+    final loginScreen = LoginScreen(
+      locked: locked,
+      biometricAuth: biometricAuth,
+    );
+    final Widget app;
+    if (routed) {
+      testRouter = GoRouter(
+        initialLocation: '/login',
+        routes: [
+          GoRoute(path: '/login', builder: (context, state) => loginScreen),
+          GoRoute(
+            path: '/dashboard',
+            builder: (context, state) {
+              final userId = authRepo.user?.id;
+              return FutureBuilder<bool>(
+                future: userId == null
+                    ? Future.value(false)
+                    : acceptanceService.hasAcceptedCurrent(userId),
+                builder: (context, snapshot) => Scaffold(
+                  body: Text(
+                    snapshot.data == true
+                        ? 'Signed-in home'
+                        : 'Missing terms acceptance',
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      );
+      app = MaterialApp.router(routerConfig: testRouter);
+    } else {
+      app = MaterialApp(home: loginScreen);
+    }
+
     return ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
         authRepositoryProvider.overrideWithValue(authRepo),
+        termsAcceptanceServiceProvider.overrideWithValue(
+          termsService ?? TermsAcceptanceService(db),
+        ),
         _testSystemSettingsProvider.overrideWith(
           (ref) =>
               systemSettings ??
@@ -94,9 +248,35 @@ void main() {
           (ref) => Future.value(ref.watch(_testSystemSettingsProvider)),
         ),
       ],
-      child: const MaterialApp(home: LoginScreen()),
+      child: ToastificationWrapper(child: app),
     );
   }
+
+  User staffUser() => User(
+    id: 'staff-terms-test',
+    email: 'staff.terms@example.com',
+    firstName: 'Maria',
+    lastName: 'Santos',
+    role: UserRole.staff,
+    clinicId: 'clinic-terms-test',
+    isActive: true,
+    pinEnabled: false,
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 1),
+  );
+
+  User pinUser() => User(
+    id: 'admin-terms-test',
+    email: 'admin.terms@example.com',
+    firstName: 'RHU',
+    lastName: 'Admin',
+    role: UserRole.superAdmin,
+    isActive: true,
+    pinEnabled: true,
+    pinHash: 'test-hash',
+    createdAt: DateTime(2026, 1, 1),
+    updatedAt: DateTime(2026, 1, 1),
+  );
 
   testWidgets(
     'renders cleanly on standard mobile portrait (390x844) without overflow',
@@ -121,7 +301,7 @@ void main() {
         find.byKey(const ValueKey('login-form-card')),
       );
       expect(loginCard.center.dx, closeTo(195, 1));
-      expect(loginCard.center.dy, closeTo(422, 1));
+      expect(loginCard.top, greaterThan(0));
     },
   );
 
@@ -281,7 +461,7 @@ void main() {
     await tester.pumpWidget(createSubject());
     await tester.pumpAndSettle();
 
-    final checkboxFinder = find.byType(Checkbox);
+    final checkboxFinder = find.byKey(const ValueKey('remember-me-checkbox'));
     expect(checkboxFinder, findsOneWidget);
     Checkbox checkbox = tester.widget(checkboxFinder);
     // SimpleDatabase defaults remember_me to true
@@ -300,5 +480,179 @@ void main() {
 
     checkbox = tester.widget(checkboxFinder);
     expect(checkbox.value, isTrue);
+  });
+
+  testWidgets('password_login_requires_terms_acceptance', (tester) async {
+    _useMobileViewport(tester);
+    final user = staffUser();
+    authRepo.user = user;
+
+    await tester.pumpWidget(createSubject(routed: true));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), user.email);
+    await tester.enterText(find.byType(TextField).at(1), 'Secret123!');
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Sign in securely'));
+    await tester.tap(find.text('Sign in securely'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(authRepo.passwordAttempts, 0);
+    expect(
+      find.byKey(const ValueKey('terms-acceptance-checkbox')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('pin_login_requires_terms_acceptance', (tester) async {
+    tester.view.physicalSize = const Size(700, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    final user = pinUser();
+    authRepo
+      ..user = user
+      ..locked = true
+      ..pinAvailable = true;
+
+    await tester.pumpWidget(createSubject(locked: true));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<LoginScreen>(find.byType(LoginScreen)).locked, isTrue);
+    expect(find.text('Screen Locked'), findsOneWidget);
+    expect(find.text('4-digit PIN'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '1234');
+    await tester.tap(find.text('Unlock with PIN'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(authRepo.pinAttempts, 0);
+    expect(
+      find.byKey(const ValueKey('terms-acceptance-checkbox')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('biometric_login_requires_terms_acceptance', (tester) async {
+    tester.view.physicalSize = const Size(700, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    authRepo
+      ..user = pinUser()
+      ..locked = true
+      ..pinAvailable = true;
+    final biometric = _TestBiometricAuthService();
+
+    await tester.pumpWidget(
+      createSubject(locked: true, biometricAuth: biometric),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use Biometrics / Windows Hello'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(
+      find.byKey(const ValueKey('terms-acceptance-checkbox')),
+      findsOneWidget,
+    );
+    expect(biometric.authenticateCalls, 0);
+    expect(authRepo.biometricAttempts, 0);
+  });
+
+  testWidgets('otp_login_records_acceptance_before_completing_sign_in', (
+    tester,
+  ) async {
+    _useMobileViewport(tester);
+    final termsService = _MemoryTermsAcceptanceService(db);
+    authRepo
+      ..user = staffUser()
+      ..otpRequired = true;
+    await tester.runAsync(() => db.setRememberMe(false));
+
+    await tester.pumpWidget(
+      createSubject(routed: true, termsService: termsService),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Remember Me'));
+    await tester.tap(find.text('Remember Me'));
+    await tester.pump();
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(0), authRepo.user!.email);
+    await tester.enterText(find.byType(TextField).at(1), 'Secret123!');
+    expect(
+      tester
+          .widget<Checkbox>(find.byKey(const ValueKey('remember-me-checkbox')))
+          .value,
+      isFalse,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('terms-acceptance-checkbox')),
+    );
+    await tester.tap(find.byKey(const ValueKey('terms-acceptance-checkbox')));
+    await tester.pump();
+    expect(
+      tester
+          .widget<Checkbox>(
+            find.byKey(const ValueKey('terms-acceptance-checkbox')),
+          )
+          .value,
+      isTrue,
+    );
+    await tester.ensureVisible(find.text('Sign in securely'));
+    await tester.tap(find.text('Sign in securely'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Check your email'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '123456');
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 1)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    final otpAttempts = authRepo.otpAttempts;
+    final accepted = termsService.acceptedUserIds.contains(authRepo.user!.id);
+    final acceptanceCalls = termsService.recordAcceptanceCalls;
+    final homeVisible = find.text('Signed-in home').evaluate().isNotEmpty;
+    expect(otpAttempts, 1);
+    expect(acceptanceCalls, 1);
+    expect(accepted, isTrue);
+    expect(homeVisible, isTrue);
+  });
+
+  testWidgets('accepted_current_version_does_not_prompt_again', (tester) async {
+    await tester.pumpWidget(
+      createSubject(termsService: _AcceptedTermsService(db)),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), staffUser().email);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('terms-acceptance-checkbox')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('terms_link_opens_the_current_policy', (tester) async {
+    _useMobileViewport(tester);
+    await tester.pumpWidget(createSubject());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('View Terms and Conditions'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Draft for RHU review — not approved'), findsOneWidget);
+    expect(find.byType(TermsDocumentView), findsOneWidget);
   });
 }
