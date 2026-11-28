@@ -510,6 +510,26 @@ class SimpleDatabase {
     await _saveToDisk();
   }
 
+  Future<String?> getAcceptedTermsVersion(String userId) async {
+    await _ensureLoaded();
+    final version = _preferences['terms_acceptance:$userId'];
+    return version is String && version.isNotEmpty ? version : null;
+  }
+
+  Future<void> setAcceptedTermsVersion(String userId, String version) async {
+    await _ensureLoaded();
+    final normalizedUserId = userId.trim();
+    final normalizedVersion = version.trim();
+    if (normalizedUserId.isEmpty || normalizedVersion.isEmpty) {
+      throw ArgumentError('User ID and terms version are required.');
+    }
+
+    final key = 'terms_acceptance:$normalizedUserId';
+    if (_preferences[key] == normalizedVersion) return;
+    _preferences[key] = normalizedVersion;
+    await _saveToDisk();
+  }
+
   /// The super admin's logo, fetched before sign-in so devices that have never
   /// synced settings still show it. Kept across sign-out, like the settings.
   Future<String> getPublicLogoDataUri() async {

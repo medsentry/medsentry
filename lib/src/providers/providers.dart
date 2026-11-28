@@ -14,6 +14,7 @@ import '../models/patient.dart';
 import '../models/document.dart';
 import '../models/audit_log.dart';
 import '../models/clinic.dart';
+import '../services/terms_acceptance_service.dart';
 
 // Export other providers
 export 'theme_provider.dart';
@@ -76,6 +77,10 @@ AuthRepository authRepository(Ref ref) {
   final audit = ref.watch(auditServiceProvider);
   return AuthRepository(db, audit);
 }
+
+final termsAcceptanceServiceProvider = Provider<TermsAcceptanceService>((ref) {
+  return TermsAcceptanceService(ref.watch(databaseProvider));
+});
 
 final databaseSeedServiceProvider = Provider<DatabaseSeedService>((ref) {
   return DatabaseSeedService(ref.watch(databaseProvider));
