@@ -6,6 +6,7 @@ import '../database/simple_database.dart';
 import '../models/models.dart';
 import '../services/certificate_service.dart';
 import '../services/notification_service.dart';
+import '../utils/patient_address_data.dart';
 import 'providers.dart';
 
 /// Extended dashboard statistics for Admin and Staff roles.
@@ -153,9 +154,25 @@ final issuedCertificatesProvider = FutureProvider<List<IssuedCertificate>>((
 ) async {
   ref.watch(databaseChangesProvider);
   final clinicId = ref.watch(activeClinicIdProvider);
-  return ref.watch(databaseProvider).getIssuedCertificates(clinicId: clinicId);
+  final all = await ref
+      .watch(databaseProvider)
+      .getIssuedCertificates(clinicId: clinicId);
+  // Archived certificates live on the Archive screen.
+  return all.where((c) => !c.isArchived).toList();
 });
 
 final certificateServiceProvider = Provider<CertificateService>((ref) {
   return CertificateService();
+});
+
+/// The municipality of the signed-in user's RHU, when it can be recognised.
+/// Admins and Staff register patients there only, so address pickers lock to
+/// it. Super Admins have no RHU and get `null` (every municipality).
+final userMunicipalityProvider = Provider<String?>((ref) {
+  final clinicId = ref.watch(currentUserProvider)?.clinicId;
+  if (clinicId == null) return null;
+  final clinics = ref.watch(clinicsProvider).valueOrNull ?? const <Clinic>[];
+  final clinic = clinics.where((c) => c.id == clinicId).firstOrNull;
+  if (clinic == null) return null;
+  return municipalityForFacility(address: clinic.address, name: clinic.name);
 });

@@ -49,7 +49,11 @@ class ReportService {
         .toList();
     final allDocuments = await _db.getDocuments(clinicId: clinicId);
     final documents = allDocuments
-        .where((document) => inRange(document.createdAt))
+        .where(
+          (document) =>
+              document.status != DocumentStatus.archived &&
+              inRange(document.createdAt),
+        )
         .toList();
 
     final genderCounts = <String, int>{};

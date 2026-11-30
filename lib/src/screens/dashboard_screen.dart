@@ -1569,11 +1569,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             )
           else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 540),
-                child: Table(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final tableWidth = math.max(constraints.maxWidth, 540.0);
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: tableWidth,
+                    child: Table(
                   columnWidths: const {
                     0: FlexColumnWidth(2.2), // PATIENT
                     1: FlexColumnWidth(2.1), // CLINICAL ALERTS / CATEGORY
@@ -1792,7 +1795,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     }),
                   ],
                 ),
-              ),
+                  ),
+                );
+              },
             ),
         ],
       ),

@@ -6,6 +6,8 @@ class Clinic {
   final String? contactNumber;
   final String? email;
   final String status;
+  /// Set when the RHU was moved to the Archive (it is also inactive).
+  final DateTime? archivedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -17,11 +19,13 @@ class Clinic {
     this.contactNumber,
     this.email,
     this.status = 'active',
+    this.archivedAt,
     this.createdAt,
     this.updatedAt,
   });
 
   bool get isActive => status.toLowerCase() == 'active';
+  bool get isArchived => archivedAt != null;
   String? get municipality => address;
 
   Clinic copyWith({
@@ -32,6 +36,8 @@ class Clinic {
     String? contactNumber,
     String? email,
     String? status,
+    DateTime? archivedAt,
+    bool clearArchivedAt = false,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -43,6 +49,7 @@ class Clinic {
       contactNumber: contactNumber ?? this.contactNumber,
       email: email ?? this.email,
       status: status ?? this.status,
+      archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -57,6 +64,7 @@ class Clinic {
       if (contactNumber != null) 'contact_number': contactNumber,
       if (email != null) 'email': email,
       'status': status,
+      'archived_at': archivedAt?.toIso8601String(),
       if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
       if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
     };
@@ -71,6 +79,9 @@ class Clinic {
       contactNumber: json['contact_number'] as String?,
       email: json['email'] as String?,
       status: json['status'] as String? ?? 'active',
+      archivedAt: json['archived_at'] != null
+          ? DateTime.tryParse(json['archived_at'] as String)
+          : null,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String)
           : null,

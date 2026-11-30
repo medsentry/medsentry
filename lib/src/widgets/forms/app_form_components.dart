@@ -644,6 +644,7 @@ class _SearchableDropdownModalState<T>
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Close',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -660,6 +661,7 @@ class _SearchableDropdownModalState<T>
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Clear search',
                           icon: const Icon(Icons.clear, size: 18),
                           onPressed: () {
                             _searchController.clear();
@@ -858,6 +860,7 @@ class _AppChipsInputState extends State<AppChipsInput> {
                 borderRadius: BorderRadius.circular(6),
               ),
               suffixIcon: IconButton(
+                tooltip: 'Add item',
                 icon: const Icon(Icons.add, size: 18),
                 onPressed: () => _add(_textController.text),
               ),

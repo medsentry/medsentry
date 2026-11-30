@@ -14,6 +14,16 @@ class _FakeAuthRepository extends AuthRepository {
   _FakeAuthRepository() : super(SimpleDatabase(), AuditService());
 
   String? deletedUserId;
+  String? archivedUserId;
+
+  @override
+  Future<void> setUserArchived(
+    String id,
+    String actorUserId, {
+    required bool archived,
+  }) async {
+    archivedUserId = archived ? id : null;
+  }
 
   @override
   Future<void> deleteUser(String id, String deletedByUserId) async {
@@ -23,6 +33,11 @@ class _FakeAuthRepository extends AuthRepository {
 
 void main() {
   testWidgets('StaffScreen renders user accounts properly', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
     final authRepository = _FakeAuthRepository();
     final mockUser = User(
       id: '00000000-0000-4000-8000-000000000001',
@@ -87,35 +102,32 @@ void main() {
     // unassigned staff.
     expect(find.text('Super Admins (1)'), findsOneWidget);
     expect(find.text('Unassigned (0)'), findsOneWidget);
-    expect(find.byTooltip('Delete user permanently'), findsOneWidget);
+    expect(find.byTooltip('Move to Archive'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Delete user permanently'));
+    await tester.tap(find.byTooltip('Move to Archive'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete User Permanently'), findsOneWidget);
-    expect(find.textContaining('This cannot be undone.'), findsOneWidget);
+    expect(find.text('Move Account to Archive'), findsOneWidget);
+    expect(find.textContaining('restore the account'), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete User Permanently'), findsNothing);
+    expect(find.text('Move Account to Archive'), findsNothing);
 
     await tester.tap(find.text('Inactive Accounts'));
     await tester.pumpAndSettle();
     expect(find.text('Inactive Staff'), findsOneWidget);
-    expect(find.byTooltip('Delete user permanently'), findsOneWidget);
+    expect(find.byTooltip('Move to Archive'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Delete user permanently'));
+    await tester.tap(find.byTooltip('Move to Archive'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete permanently'));
-    // Step through the run and the brief "Deleted" state; settling would
-    // also run the toast's animation until it closes itself.
+    await tester.tap(find.text('Move to Archive'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(authRepository.deletedUserId, inactiveStaff.id);
-    // The dialog ran the delete, showed it finished, and closed.
-    expect(find.text('Delete User Permanently'), findsNothing);
-    expect(find.text('Inactive Staff was permanently deleted.'), findsOneWidget);
+    expect(authRepository.archivedUserId, inactiveStaff.id);
+    expect(authRepository.deletedUserId, isNull);
+    expect(find.text('Move Account to Archive'), findsNothing);
 
     // Let the toast close so no timer outlives the test.
     await tester.pump(const Duration(seconds: 6));
@@ -123,6 +135,11 @@ void main() {
   });
 
   testWidgets('an RHU Admin cannot manage another Admin', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    addTearDown(() => tester.view.resetDevicePixelRatio());
+
     User account(String id, String first, UserRole role) => User(
       id: id,
       email: '$first@example.com',
@@ -160,7 +177,7 @@ void main() {
 
     expect(find.text('Ben Cruz'), findsOneWidget);
     // Delete: only the staff member (never yourself, never a peer Admin).
-    expect(find.byTooltip('Delete user permanently'), findsOneWidget);
+    expect(find.byTooltip('Move to Archive'), findsOneWidget);
     // Password reset: yourself and the staff member, not the peer Admin.
     expect(find.byTooltip('Reset Password (Reset PWD)'), findsNWidgets(2));
   });

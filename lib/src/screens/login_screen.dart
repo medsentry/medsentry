@@ -251,10 +251,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Terms and Conditions'),
-        content: const SizedBox(
-          width: 560,
-          height: 480,
-          child: TermsDocumentView(),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 480),
+          child: const SizedBox(
+            width: 560,
+            height: 480,
+            child: TermsDocumentView(),
+          ),
         ),
         actions: [
           TextButton(

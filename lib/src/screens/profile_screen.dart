@@ -353,7 +353,7 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Personalize your terminal appearance, dark mode, and clinical accent colors.',
+                  'Personalize your terminal appearance and dark mode.',
                   style: TextStyle(
                     fontSize: 14,
                     color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
@@ -391,88 +391,7 @@ class ProfileScreen extends ConsumerWidget {
                         .setThemeMode(newSelection.first);
                   },
                 ),
-                const SizedBox(height: 16),
-                Divider(height: 1, color: isDark ? AppColors.borderSubtle : AppColors.lightElevatedSurface),
-                const SizedBox(height: 14),
-                Text(
-                  'Clinical Accent Color',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: AppAccentTheme.values.map((accent) {
-                    final currentAccentTheme = ref.watch(accentThemeProvider);
-                    final isSelected = accent == currentAccentTheme;
-                    return InkWell(
-                      onTap: () {
-                        ref
-                            .read(accentThemeProvider.notifier)
-                            .setAccentTheme(accent);
-                      },
-                      borderRadius: BorderRadius.circular(6),
-                      child: Container(
-                        width: 104,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? accent.primaryColor.withValues(alpha: 0.1)
-                              : (isDark ? AppColors.inputSurface : AppColors.lightAppBackground),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: isSelected
-                                ? accent.primaryColor
-                                : (isDark ? AppColors.borderSubtle : AppColors.lightBorderActive),
-                            width: isSelected ? 1.5 : 1,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: accent.primaryColor,
-                                shape: BoxShape.circle,
-                              ),
-                              child: isSelected
-                                  ? const Icon(
-                                      Icons.check,
-                                      size: 14,
-                                      color: Colors.white,
-                                    )
-                                  : null,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              accent.label,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? (isDark
-                                          ? accent.primaryColor
-                                          : Color.lerp(accent.primaryColor, Colors.black, 0.3))
-                                    : (isDark ? AppColors.textPrimary : AppColors.lightTextSecondary),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
+
               ],
             ),
           ),

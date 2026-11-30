@@ -1197,8 +1197,11 @@ class _PatientEditDialogState extends ConsumerState<_PatientEditDialog> {
     return defaultStatuses;
   }
 
+  /// Admins and Staff work in their RHU's municipality only; a patient whose
+  /// saved municipality differs (e.g. transferred in) keeps it as an option.
   List<String> get _municipalities {
-    final list = municipalityAddressData.keys.toList();
+    final locked = ref.watch(userMunicipalityProvider);
+    final list = locked != null ? [locked] : sortedMunicipalities;
     if (_municipality != null && !list.contains(_municipality)) {
       list.add(_municipality!);
     }
@@ -1206,12 +1209,7 @@ class _PatientEditDialogState extends ConsumerState<_PatientEditDialog> {
   }
 
   List<String> get _barangays {
-    final municipality = _municipality;
-    final list = <String>[];
-    if (municipality != null &&
-        municipalityAddressData.containsKey(municipality)) {
-      list.addAll(municipalityAddressData[municipality]!.barangayPuroks.keys);
-    }
+    final list = sortedBarangaysOf(_municipality).toList();
     if (_barangay != null &&
         _barangay!.isNotEmpty &&
         !list.contains(_barangay)) {
@@ -1304,7 +1302,7 @@ class _PatientEditDialogState extends ConsumerState<_PatientEditDialog> {
       );
       _municipality = match;
     } else {
-      _municipality = 'Madrid';
+      _municipality = ref.read(userMunicipalityProvider) ?? 'Madrid';
     }
 
     if (_zipCodeController.text.trim().isEmpty && _municipality != null) {
@@ -2566,6 +2564,7 @@ class _PatientAuditHistoryDialog extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Close',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -2821,6 +2820,7 @@ class _PatientPrintRecordDialog extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Close',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.pop(context),
                   ),

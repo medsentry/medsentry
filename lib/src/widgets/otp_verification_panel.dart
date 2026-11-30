@@ -15,7 +15,7 @@ class OtpVerificationPanel extends StatefulWidget {
   final Future<OtpVerifyResult> Function(OtpChallenge challenge, String code)
   onVerify;
   final Future<LoginResult> Function(OtpChallenge challenge) onResend;
-  final ValueChanged<User> onVerified;
+  final Future<void> Function(User user) onVerified;
 
   /// Called when the user backs out, or when the challenge is exhausted.
   final void Function({String? message}) onCancel;
@@ -85,7 +85,7 @@ class _OtpVerificationPanelState extends State<OtpVerificationPanel>
 
     switch (result) {
       case OtpVerified(:final user):
-        widget.onVerified(user);
+        await widget.onVerified(user);
       case OtpRejected(:final message, :final challenge, :final exhausted):
         if (exhausted) {
           widget.onCancel(message: message);

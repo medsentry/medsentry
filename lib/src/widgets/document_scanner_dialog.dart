@@ -389,8 +389,7 @@ class _DocumentScannerDialogState extends State<DocumentScannerDialog> {
           ? const EdgeInsets.all(8)
           : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Container(
-        width: 1060,
-        height: 740,
+        constraints: const BoxConstraints(maxWidth: 1060, maxHeight: 740),
         decoration: BoxDecoration(
           color: isDark ? AppColors.modalSurface : AppColors.lightModalSurface,
           borderRadius: BorderRadius.circular(20),
@@ -534,14 +533,13 @@ class _DocumentScannerDialogState extends State<DocumentScannerDialog> {
             ),
           ),
           IconButton(
+            tooltip: 'Dismiss error',
             icon: Icon(
               Icons.close,
               size: 16,
               color: Theme.of(context).colorScheme.onErrorContainer,
             ),
             onPressed: () => setState(() => _errorMessage = null),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
           ),
         ],
       ),

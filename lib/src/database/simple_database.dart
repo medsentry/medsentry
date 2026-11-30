@@ -7,11 +7,15 @@ import 'storage/database_storage.dart';
 import 'storage/store_cipher.dart';
 
 class SimpleDatabase {
-  static final SimpleDatabase _instance = SimpleDatabase._internal();
+  static final SimpleDatabase _instance = SimpleDatabase._internal(
+    createDatabaseStorage(),
+  );
   factory SimpleDatabase() => _instance;
-  SimpleDatabase._internal();
+  SimpleDatabase._internal(this._storage);
+  SimpleDatabase.withStorageForTesting(DatabaseStorage storage)
+    : _storage = storage;
 
-  final DatabaseStorage _storage = createDatabaseStorage();
+  final DatabaseStorage _storage;
 
   final Map<String, Patient> _patients = {};
   final Map<String, User> _users = {};
@@ -314,6 +318,12 @@ class SimpleDatabase {
 
     final completer = Completer<void>();
     _activeSave = completer.future;
+    unawaited(
+      completer.future.then<void>(
+        (_) {},
+        onError: (Object _, StackTrace _) {},
+      ),
+    );
 
     try {
       do {
@@ -526,8 +536,19 @@ class SimpleDatabase {
 
     final key = 'terms_acceptance:$normalizedUserId';
     if (_preferences[key] == normalizedVersion) return;
+    final hadPreviousVersion = _preferences.containsKey(key);
+    final previousVersion = _preferences[key];
     _preferences[key] = normalizedVersion;
-    await _saveToDisk();
+    try {
+      await _saveToDisk();
+    } catch (_) {
+      if (hadPreviousVersion) {
+        _preferences[key] = previousVersion;
+      } else {
+        _preferences.remove(key);
+      }
+      rethrow;
+    }
   }
 
   /// The super admin's logo, fetched before sign-in so devices that have never

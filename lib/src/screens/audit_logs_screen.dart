@@ -52,6 +52,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
           prefixIcon: const Icon(Icons.search, size: 18),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
+                  tooltip: 'Clear search',
                   icon: const Icon(Icons.clear, size: 16),
                   onPressed: () => setState(() => _searchQuery = ''),
                 )

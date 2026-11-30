@@ -51,6 +51,8 @@ class User {
   final bool isReactivated;
   final bool pinEnabled;
   final String? pinHash;
+  /// Set when the account was moved to the Archive (it is also inactive).
+  final DateTime? archivedAt;
   final DateTime? lastLoginAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -71,6 +73,7 @@ class User {
     this.isReactivated = false,
     required this.pinEnabled,
     this.pinHash,
+    this.archivedAt,
     this.lastLoginAt,
     this.createdAt,
     this.updatedAt,
@@ -94,6 +97,8 @@ class User {
     }
     return 'U';
   }
+
+  bool get isArchived => archivedAt != null;
 
   bool get isSuperAdmin => role == UserRole.superAdmin;
   bool get isAdmin => role == UserRole.admin;
@@ -153,6 +158,8 @@ class User {
     bool? pinEnabled,
     String? pinHash,
     DateTime? lastLoginAt,
+    DateTime? archivedAt,
+    bool clearArchivedAt = false,
     DateTime? createdAt,
     DateTime? updatedAt,
     int? syncStatus,
@@ -173,6 +180,7 @@ class User {
       pinEnabled: pinEnabled ?? this.pinEnabled,
       pinHash: pinHash ?? this.pinHash,
       lastLoginAt: lastLoginAt ?? this.lastLoginAt,
+      archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       syncStatus: syncStatus ?? this.syncStatus,
@@ -196,6 +204,7 @@ class User {
       'pin_enabled': pinEnabled,
       'pin_hash': pinHash,
       'last_login_at': lastLoginAt?.toIso8601String(),
+      'archived_at': archivedAt?.toIso8601String(),
       'created_at': createdAt?.toIso8601String(),
       'updated_at': updatedAt?.toIso8601String(),
       'sync_status': syncStatus,
@@ -220,6 +229,9 @@ class User {
       pinHash: json['pin_hash'] as String?,
       lastLoginAt: json['last_login_at'] != null
           ? DateTime.tryParse(json['last_login_at'] as String)
+          : null,
+      archivedAt: json['archived_at'] != null
+          ? DateTime.tryParse(json['archived_at'] as String)
           : null,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String)

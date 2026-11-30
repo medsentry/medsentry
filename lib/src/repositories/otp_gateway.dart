@@ -31,7 +31,7 @@ class SupabaseOtpGateway implements OtpGateway {
   static const Duration _timeout = Duration(seconds: 10);
   static const String _profileColumns =
       'id,clinic_id,email,first_name,last_name,role,license_number,specialization,'
-      'contact_number,profile_image_url,is_active,pin_enabled,'
+      'contact_number,profile_image_url,is_active,archived_at,pin_enabled,'
       'last_login_at,created_at,updated_at';
 
   SupabaseClient get _client => Supabase.instance.client;

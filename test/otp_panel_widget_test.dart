@@ -10,7 +10,7 @@ void main() {
     required OtpChallenge challenge,
     Future<OtpVerifyResult> Function(OtpChallenge, String)? onVerify,
     Future<LoginResult> Function(OtpChallenge)? onResend,
-    ValueChanged<User>? onVerified,
+    Future<void> Function(User)? onVerified,
     void Function({String? message})? onCancel,
   }) {
     return MaterialApp(
@@ -29,7 +29,7 @@ void main() {
                 onResend:
                     onResend ??
                     (_) async => const LoginFailure('Not implemented'),
-                onVerified: onVerified ?? (_) {},
+                onVerified: onVerified ?? (_) async {},
                 onCancel: onCancel ?? ({message}) {},
               ),
             ),
@@ -134,7 +134,7 @@ void main() {
             }
             return const OtpRejected('Incorrect code');
           },
-          onVerified: (user) {
+          onVerified: (user) async {
             verifiedUser = user;
           },
         ),

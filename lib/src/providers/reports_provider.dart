@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/document.dart';
 import '../models/patient.dart';
 import '../models/generated_report.dart';
 import '../utils/report_date_filter.dart';
@@ -192,7 +193,9 @@ final reportStatsProvider = FutureProvider<ReportStats>((ref) async {
   final clinicId = ref.watch(activeClinicIdProvider);
 
   final patients = await db.getAllPatients(clinicId: clinicId);
-  final documents = await db.getDocuments(clinicId: clinicId);
+  final documents = (await db.getDocuments(
+    clinicId: clinicId,
+  )).where((d) => d.status != DocumentStatus.archived).toList();
 
   final start = _startOfDay(filters.startDate);
   final end = _startOfDay(filters.endDate);

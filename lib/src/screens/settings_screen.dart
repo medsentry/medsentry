@@ -260,7 +260,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildAppearanceSection(BuildContext context, WidgetRef ref) {
     final currentThemeMode = ref.watch(themeModeProvider);
-    final currentAccentTheme = ref.watch(accentThemeProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
@@ -347,111 +346,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       .setThemeMode(newSelection.first);
                 },
               ),
-              const SizedBox(height: 16),
-              Divider(
-                height: 1,
-                color: isDark
-                    ? AppColors.borderSubtle
-                    : AppColors.lightElevatedSurface,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Clinical Accent Theme',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? AppColors.textPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Choose an accent palette for navigation, buttons, and active indicators.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark
-                      ? AppColors.textSecondary
-                      : AppColors.lightTextSecondary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: AppAccentTheme.values.map((accent) {
-                  final isSelected = accent == currentAccentTheme;
-                  return InkWell(
-                    onTap: () {
-                      ref
-                          .read(accentThemeProvider.notifier)
-                          .setAccentTheme(accent);
-                    },
-                    borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      width: 104,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? accent.primaryColor.withValues(alpha: 0.1)
-                            : (isDark
-                                  ? AppColors.inputSurface
-                                  : AppColors.lightAppBackground),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: isSelected
-                              ? accent.primaryColor
-                              : (isDark
-                                    ? AppColors.borderSubtle
-                                    : AppColors.lightBorderActive),
-                          width: isSelected ? 1.5 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              color: accent.primaryColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: isSelected
-                                ? const Icon(
-                                    Icons.check,
-                                    size: 14,
-                                    color: Colors.white,
-                                  )
-                                : null,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            accent.label,
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? accent.primaryColor
-                                  : (isDark
-                                        ? AppColors.textPrimary
-                                        : AppColors.lightTextSecondary),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
+
             ],
           ),
         ),
@@ -1811,6 +1706,8 @@ class _StaffManagementPanelState extends ConsumerState<StaffManagementPanel>
     final phoneQuery = query.replaceAll(RegExp(r'\D'), '');
     final scopedUsers = (usersAsync.valueOrNull ?? <User>[]).where((u) {
           if (currentUser == null) return false;
+          // Archived accounts are listed on the Archive screen.
+          if (u.isArchived) return false;
 
           if (!currentUser.isSuperAdmin) {
             // Administrators only manage accounts within their assigned RHU clinic.
@@ -2987,7 +2884,7 @@ class _UserManagementTile extends ConsumerWidget {
                               color: context.semanticColors.critical,
                             ),
                             title: const Text(
-                              'Delete permanently',
+                              'Move to Archive',
                               style: TextStyle(fontSize: 14),
                             ),
                             contentPadding: EdgeInsets.zero,
@@ -3030,7 +2927,7 @@ class _UserManagementTile extends ConsumerWidget {
                   ),
                 if (canDelete)
                   IconButton(
-                    tooltip: 'Delete user permanently',
+                    tooltip: 'Move to Archive',
                     icon: const Icon(Icons.delete_outline, size: 16),
                     color: context.semanticColors.critical,
                     onPressed: onDelete,

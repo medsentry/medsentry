@@ -15,6 +15,9 @@ class IssuedCertificate {
   final DateTime issuedAt;
   final String status;
 
+  /// Set when the certificate was moved to the Archive.
+  final DateTime? archivedAt;
+
   const IssuedCertificate({
     required this.id,
     required this.patientId,
@@ -33,11 +36,13 @@ class IssuedCertificate {
     this.issuerTitle,
     required this.issuedAt,
     this.status = 'Active',
+    this.archivedAt,
   }) : clinicalFindings = clinicalFindings ?? findings,
        issuerLicense = issuerLicense ?? licenseNumber;
 
   String? get findings => clinicalFindings ?? diagnosis;
   String? get licenseNumber => issuerLicense;
+  bool get isArchived => archivedAt != null;
 
   IssuedCertificate copyWith({
     String? id,
@@ -55,6 +60,8 @@ class IssuedCertificate {
     String? issuerTitle,
     DateTime? issuedAt,
     String? status,
+    DateTime? archivedAt,
+    bool clearArchivedAt = false,
   }) {
     return IssuedCertificate(
       id: id ?? this.id,
@@ -72,6 +79,7 @@ class IssuedCertificate {
       issuerTitle: issuerTitle ?? this.issuerTitle,
       issuedAt: issuedAt ?? this.issuedAt,
       status: status ?? this.status,
+      archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
     );
   }
 
@@ -92,6 +100,7 @@ class IssuedCertificate {
       'issuer_title': issuerTitle,
       'issued_at': issuedAt.toIso8601String(),
       'status': status,
+      'archived_at': archivedAt?.toIso8601String(),
     };
   }
 
@@ -114,6 +123,7 @@ class IssuedCertificate {
       issuedAt: DateTime.tryParse(json['issued_at']?.toString() ?? '') ??
           DateTime.now(),
       status: json['status'] as String? ?? 'Active',
+      archivedAt: DateTime.tryParse(json['archived_at']?.toString() ?? ''),
     );
   }
 }

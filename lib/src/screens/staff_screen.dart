@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user.dart';
 import '../services/app_notification.dart';
 import '../providers/providers.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/app_confirm_dialog.dart';
 import '../widgets/layout/responsive_layout.dart';
 import '../widgets/screen_kit.dart';
@@ -136,36 +137,102 @@ class StaffActions {
     );
   }
 
+  /// The signed-in user if they may archive or delete [user]; otherwise
+  /// explains why not and returns null.
+  static User? _managerFor(BuildContext context, WidgetRef ref, User user) {
+    final currentUser = ref.read(currentUserProvider);
+    String? refusal;
+    if (currentUser == null || !currentUser.canManageStaffAccounts) {
+      refusal = 'You are not allowed to delete accounts.';
+    } else if (currentUser.id == user.id) {
+      refusal = 'You cannot delete your own account.';
+    } else if (!currentUser.isSuperAdmin &&
+        (user.role == UserRole.superAdmin ||
+            user.clinicId != currentUser.clinicId)) {
+      refusal = 'You are not allowed to delete this account.';
+    }
+    if (refusal != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(refusal)));
+      return null;
+    }
+    return currentUser;
+  }
+
+  /// "Delete" moves the account to the Archive; it can be restored or
+  /// deleted permanently from there.
   static Future<void> confirmDelete(
     BuildContext context,
     WidgetRef ref,
     User user,
   ) async {
-    final currentUser = ref.read(currentUserProvider);
-    if (currentUser == null || !currentUser.canManageStaffAccounts) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You are not allowed to delete accounts.'),
-        ),
+    final currentUser = _managerFor(context, ref, user);
+    if (currentUser == null) return;
+
+    final archived = await AppConfirmDialog.show(
+      context,
+      title: 'Move Account to Archive',
+      message:
+          'Move ${user.fullName} (${user.email}) to the Archive? They will no '
+          'longer be able to sign in. You can restore the account or delete '
+          'it permanently from the Archive.',
+      confirmLabel: 'Move to Archive',
+      busyLabel: 'Archiving…',
+      doneLabel: 'Archived',
+      cancelLabel: 'Cancel',
+      type: ConfirmDialogType.warning,
+      isDestructive: true,
+      icon: Icons.archive_outlined,
+      action: () => ref
+          .read(authRepositoryProvider)
+          .setUserArchived(user.id, currentUser.id, archived: true),
+    );
+    if (!archived) return;
+
+    ref.invalidate(usersProvider);
+    AppNotification.success(
+      title: 'Account archived',
+      message: '${user.fullName} was moved to the Archive.',
+    );
+  }
+
+  static Future<void> restore(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+  ) async {
+    final currentUser = _managerFor(context, ref, user);
+    if (currentUser == null) return;
+    try {
+      await AppProgressDialog.run(
+        context,
+        message: 'Restoring ${user.fullName}…',
+        action: () => ref
+            .read(authRepositoryProvider)
+            .setUserArchived(user.id, currentUser.id, archived: false),
+      );
+    } catch (error) {
+      AppNotification.error(
+        title: 'Account not restored',
+        message: describeActionError(error),
       );
       return;
     }
-    if (currentUser.id == user.id) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You cannot delete your own account.')),
-      );
-      return;
-    }
-    if (!currentUser.isSuperAdmin &&
-        (user.role == UserRole.superAdmin ||
-            user.clinicId != currentUser.clinicId)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You are not allowed to delete this account.'),
-        ),
-      );
-      return;
-    }
+    ref.invalidate(usersProvider);
+    AppNotification.success(
+      title: 'Account restored',
+      message: '${user.fullName} is active again and can sign in.',
+    );
+  }
+
+  static Future<void> confirmPermanentDelete(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+  ) async {
+    final currentUser = _managerFor(context, ref, user);
+    if (currentUser == null) return;
 
     final deleted = await AppConfirmDialog.show(
       context,

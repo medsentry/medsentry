@@ -2061,6 +2061,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   ),
                   suffixIcon: _reportSearchQuery.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Clear search',
                           icon: const Icon(Icons.clear, size: 14),
                           onPressed: () {
                             _reportSearchController.clear();
@@ -2293,6 +2294,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                           ),
                           suffixIcon: _auditSearchQuery.isNotEmpty
                               ? IconButton(
+                                  tooltip: 'Clear search',
                                   icon: const Icon(Icons.clear, size: 14),
                                   onPressed: () {
                                     _auditSearchController.clear();

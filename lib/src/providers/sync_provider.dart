@@ -734,6 +734,30 @@ class SyncService extends StateNotifier<SyncServiceState> {
           continue;
         }
         try {
+          // The file is already in cloud storage: only the details changed
+          // (e.g. archived or restored), so send those without the file.
+          // Otherwise such changes were skipped whenever this device held no
+          // local copy, and re-uploaded the whole file when it did.
+          if (hasStoragePath && document.syncStatus != _synced) {
+            final payload = document.toJson()
+              ..remove('sync_status')
+              ..remove('file_path')
+              ..remove('file_url')
+              ..remove('updated_at');
+            final saved = await _upsertDocumentMetadata(payload);
+            final currentDoc = await db.getDocumentById(document.id);
+            if (currentDoc != null &&
+                currentDoc.updatedAt == document.updatedAt) {
+              await db.updateDocument(
+                currentDoc.copyWith(
+                  updatedAt: _serverTimestamp(saved) ?? DateTime.now(),
+                  syncStatus: _synced,
+                ),
+              );
+            }
+            synced++;
+            continue;
+          }
           if (document.filePath.trim().isEmpty) {
             if (hasStoragePath || document.syncStatus == _synced) continue;
             throw StateError('The local document file is missing.');
@@ -829,6 +853,7 @@ class SyncService extends StateNotifier<SyncServiceState> {
                   (user.profileImageUrl?.length ?? 0) <= 1000000
                   ? user.profileImageUrl
                   : null,
+              'requested_archived': user.isArchived,
             },
           );
           if (user.clinicId != null && _isValidUuid(user.clinicId)) {

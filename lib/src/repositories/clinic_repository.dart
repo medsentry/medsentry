@@ -233,6 +233,44 @@ class ClinicRepository {
     await updateClinic(updated, actorUserId: actorUserId);
   }
 
+  /// Moves an RHU to the Archive (it is also deactivated) or, with
+  /// [archived] false, restores it as active. RHU changes go straight to the
+  /// server with no retry queue, so this needs a connection.
+  Future<void> setClinicArchived(
+    String id, {
+    required bool archived,
+    String? actorUserId,
+  }) async {
+    final existing = await _db.getClinicById(id);
+    if (existing == null) throw ArgumentError('RHU not found');
+    final client = _supabase;
+    if (client == null || client.auth.currentSession == null) {
+      throw StateError('Connect to the internet to archive or restore an RHU.');
+    }
+
+    final now = DateTime.now();
+    final updated = existing.copyWith(
+      status: archived ? 'inactive' : 'active',
+      archivedAt: archived ? now : null,
+      clearArchivedAt: !archived,
+      updatedAt: now,
+    );
+    await client.from('clinics').update(updated.toJson()).eq('id', id);
+    await _db.updateClinic(updated);
+
+    if (actorUserId != null) {
+      await _auditService.logAction(
+        userId: actorUserId,
+        action: archived ? AuditAction.delete : AuditAction.restore,
+        entityType: 'clinic',
+        entityId: id,
+        description: archived
+            ? 'Archived RHU: ${existing.name} (${existing.code})'
+            : 'Restored RHU from archive: ${existing.name} (${existing.code})',
+      );
+    }
+  }
+
   Future<void> deleteClinic(String id, {String? actorUserId}) async {
     final existing = await getClinicById(id);
 

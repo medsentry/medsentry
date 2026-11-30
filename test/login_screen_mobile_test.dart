@@ -106,6 +106,22 @@ class _MemoryTermsAcceptanceService extends TermsAcceptanceService {
   }
 }
 
+class _FailingTermsAcceptanceService extends _MemoryTermsAcceptanceService {
+  _FailingTermsAcceptanceService(super.database);
+
+  int failedWritesRemaining = 1;
+
+  @override
+  Future<void> recordAcceptance(String userId) async {
+    recordAcceptanceCalls++;
+    if (failedWritesRemaining > 0) {
+      failedWritesRemaining--;
+      throw StateError('Local acceptance write failed.');
+    }
+    acceptedUserIds.add(userId);
+  }
+}
+
 class _AcceptedTermsService extends _MemoryTermsAcceptanceService {
   _AcceptedTermsService(super.database);
 
@@ -506,6 +522,52 @@ void main() {
     );
   });
 
+  testWidgets(
+    'password_login_write_failure_does_not_publish_user_or_navigate',
+    (tester) async {
+      _useMobileViewport(tester);
+      final user = staffUser();
+      final termsService = _FailingTermsAcceptanceService(db);
+      authRepo.user = user;
+
+      await tester.pumpWidget(
+        createSubject(routed: true, termsService: termsService),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), user.email);
+      await tester.enterText(find.byType(TextField).at(1), 'Secret123!');
+      await tester.pumpAndSettle();
+
+      final consentCheckbox = find.byKey(
+        const ValueKey('terms-acceptance-checkbox'),
+      );
+      await tester.ensureVisible(consentCheckbox);
+      await tester.tap(consentCheckbox);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sign in securely'));
+      await tester.tap(find.text('Sign in securely'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LoginScreen)),
+      );
+      expect(termsService.recordAcceptanceCalls, 1);
+      expect(container.read(currentUserProvider), isNull);
+      expect(find.text('Signed-in home'), findsNothing);
+      expect(find.text('Sign in securely'), findsOneWidget);
+      expect(
+        find.text(
+          'Your Terms and Conditions acceptance could not be saved. '
+          'Please try again.',
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 2));
+    },
+  );
+
   testWidgets('pin_login_requires_terms_acceptance', (tester) async {
     tester.view.physicalSize = const Size(700, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -537,6 +599,51 @@ void main() {
     );
   });
 
+  testWidgets('pin_login_write_failure_does_not_publish_user_or_navigate', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(700, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+    final user = pinUser();
+    final termsService = _FailingTermsAcceptanceService(db);
+    authRepo
+      ..user = user
+      ..locked = true
+      ..pinAvailable = true;
+
+    await tester.pumpWidget(
+      createSubject(locked: true, routed: true, termsService: termsService),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+
+    final consentCheckbox = find.byKey(
+      const ValueKey('terms-acceptance-checkbox'),
+    );
+    await tester.ensureVisible(consentCheckbox);
+    await tester.tap(consentCheckbox);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '1234');
+    await tester.tap(find.text('Unlock with PIN'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LoginScreen)),
+    );
+    expect(authRepo.pinAttempts, 1);
+    expect(termsService.recordAcceptanceCalls, 1);
+    expect(container.read(currentUserProvider), isNull);
+    expect(find.text('Signed-in home'), findsNothing);
+    expect(find.textContaining('Login failed:'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('biometric_login_requires_terms_acceptance', (tester) async {
     tester.view.physicalSize = const Size(700, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -566,6 +673,61 @@ void main() {
     expect(biometric.authenticateCalls, 0);
     expect(authRepo.biometricAttempts, 0);
   });
+
+  testWidgets(
+    'biometric_login_write_failure_does_not_publish_user_or_navigate',
+    (tester) async {
+      tester.view.physicalSize = const Size(700, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      final user = pinUser();
+      final termsService = _FailingTermsAcceptanceService(db);
+      final biometric = _TestBiometricAuthService();
+      authRepo
+        ..user = user
+        ..locked = true
+        ..pinAvailable = true;
+
+      await tester.pumpWidget(
+        createSubject(
+          locked: true,
+          routed: true,
+          termsService: termsService,
+          biometricAuth: biometric,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+
+      final consentCheckbox = find.byKey(
+        const ValueKey('terms-acceptance-checkbox'),
+      );
+      await tester.ensureVisible(consentCheckbox);
+      await tester.tap(consentCheckbox);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use Biometrics / Windows Hello'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LoginScreen)),
+      );
+      expect(biometric.authenticateCalls, 1);
+      expect(authRepo.biometricAttempts, 1);
+      expect(termsService.recordAcceptanceCalls, 1);
+      expect(container.read(currentUserProvider), isNull);
+      expect(find.text('Signed-in home'), findsNothing);
+      expect(
+        find.textContaining('Biometric authentication error:'),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 2));
+    },
+  );
 
   testWidgets('otp_login_records_acceptance_before_completing_sign_in', (
     tester,
@@ -628,6 +790,62 @@ void main() {
     expect(acceptanceCalls, 1);
     expect(accepted, isTrue);
     expect(homeVisible, isTrue);
+  });
+
+  testWidgets('otp_login_write_failure_does_not_publish_user_or_navigate', (
+    tester,
+  ) async {
+    _useMobileViewport(tester);
+    final user = staffUser();
+    final termsService = _FailingTermsAcceptanceService(db);
+    authRepo
+      ..user = user
+      ..otpRequired = true;
+    await tester.runAsync(() => db.setRememberMe(false));
+
+    await tester.pumpWidget(
+      createSubject(routed: true, termsService: termsService),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), user.email);
+    await tester.enterText(find.byType(TextField).at(1), 'Secret123!');
+    await tester.pumpAndSettle();
+    final consentCheckbox = find.byKey(
+      const ValueKey('terms-acceptance-checkbox'),
+    );
+    await tester.ensureVisible(consentCheckbox);
+    await tester.tap(consentCheckbox);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sign in securely'));
+    await tester.tap(find.text('Sign in securely'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Check your email'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '123456');
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 1)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LoginScreen)),
+    );
+    expect(authRepo.otpAttempts, 1);
+    expect(termsService.recordAcceptanceCalls, 1);
+    expect(container.read(currentUserProvider), isNull);
+    expect(find.text('Signed-in home'), findsNothing);
+    expect(find.text('Sign in securely'), findsOneWidget);
+    expect(
+      find.text(
+        'Your Terms and Conditions acceptance could not be saved. '
+        'Please try again.',
+      ),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('accepted_current_version_does_not_prompt_again', (tester) async {

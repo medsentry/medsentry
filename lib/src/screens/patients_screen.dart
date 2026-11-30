@@ -1572,14 +1572,33 @@ class _PatientRegistrationDialogState
   final _allergiesController = TextEditingController();
   final _medicalHistoryController = TextEditingController();
 
-  List<String> get _municipalities => municipalityAddressData.keys.toList();
+  /// The user's RHU municipality. Admins and Staff register patients there
+  /// only; Super Admins (no RHU) may pick any municipality.
+  String? _lockedCity;
 
-  List<String> get _barangays {
-    final municipality = _selectedCity;
-    if (municipality == null) return const [];
-    return municipalityAddressData[municipality]?.barangayPuroks.keys
-            .toList() ??
-        const [];
+  List<String> get _municipalities =>
+      _lockedCity != null ? [_lockedCity!] : sortedMunicipalities;
+
+  List<String> get _barangays => sortedBarangaysOf(_selectedCity);
+
+  @override
+  void initState() {
+    super.initState();
+    _applyLockedCity(ref.read(userMunicipalityProvider));
+    // The RHU list may still be loading when the form opens.
+    ref.listenManual(userMunicipalityProvider, (_, city) {
+      if (mounted) setState(() => _applyLockedCity(city));
+    });
+  }
+
+  void _applyLockedCity(String? city) {
+    _lockedCity = city;
+    if (city == null || _selectedCity == city) return;
+    _selectedCity = city;
+    _selectedBarangay = null;
+    _selectedPurok = null;
+    _purokController.clear();
+    _zipCodeController.text = municipalityAddressData[city]?.zipCode ?? '';
   }
 
   @override
@@ -2228,6 +2247,7 @@ class _PatientRegistrationDialogState
           hint: 'Select municipality',
           required: true,
           value: _selectedCity,
+          enabled: _lockedCity == null,
           items: _municipalities
               .map((city) => DropdownMenuItem(value: city, child: Text(city)))
               .toList(),

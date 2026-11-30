@@ -396,7 +396,7 @@ class AuthRepository {
           .from('users')
           .select(
             'id,clinic_id,email,first_name,last_name,role,license_number,specialization,'
-            'contact_number,profile_image_url,is_active,pin_enabled,'
+            'contact_number,profile_image_url,is_active,archived_at,pin_enabled,'
             'last_login_at,created_at,updated_at',
           )
           .eq('auth_user_id', response.user!.id)
@@ -862,6 +862,85 @@ class AuthRepository {
       entityType: 'user',
       entityId: id,
       description: 'Deactivated user: ${user.email}',
+    );
+  }
+
+  /// Moves an account to the Archive (it can no longer sign in) or, with
+  /// [archived] false, restores it as an active account.
+  Future<void> setUserArchived(
+    String id,
+    String actorUserId, {
+    required bool archived,
+  }) async {
+    await _requireSystemManager(actorUserId);
+    final actor = await _db.getUserById(actorUserId);
+    final target = await _db.getUserById(id);
+    if (actor == null || !actor.isActive) {
+      throw StateError('An active administrator session is required');
+    }
+    if (target == null) {
+      throw ArgumentError('User not found');
+    }
+    if (archived && actor.id == target.id) {
+      throw StateError('You cannot archive your own account');
+    }
+    if (!actor.isSuperAdmin) {
+      if (target.role == UserRole.superAdmin) {
+        throw StateError('Only a super administrator can manage this account');
+      }
+      if (target.clinicId != actor.clinicId) {
+        throw StateError('User accounts must remain within your RHU');
+      }
+    }
+
+    var onlineSuccess = false;
+    await ensureOnlineSession();
+    if (_supabase.auth.currentSession != null) {
+      try {
+        await _supabase.rpc(
+          'medsentry_update_user_account',
+          params: {
+            'target_user_id': id,
+            'requested_role': target.role.dbValue,
+            'requested_active': !archived,
+            'requested_first_name': target.firstName,
+            'requested_last_name': target.lastName,
+            'requested_license_number': target.licenseNumber,
+            'requested_specialization': target.specialization,
+            'requested_contact_number': target.contactNumber,
+            'requested_archived': archived,
+          },
+        );
+        onlineSuccess = true;
+      } on PostgrestException catch (e) {
+        // A permission refusal will not succeed on a later sync either.
+        if (e.code == '42501') throw StateError(e.message);
+        debugPrint('Remote archive warning: $e');
+      } catch (e) {
+        debugPrint('Remote archive warning: $e');
+      }
+    }
+
+    final now = DateTime.now();
+    await _db.updateUser(
+      target.copyWith(
+        isActive: !archived,
+        isReactivated: !archived && !target.isActive ? true : null,
+        archivedAt: archived ? now : null,
+        clearArchivedAt: !archived,
+        updatedAt: now,
+        syncStatus: onlineSuccess ? 0 : 2,
+      ),
+    );
+
+    await _auditService.logAction(
+      userId: actorUserId,
+      action: archived ? AuditAction.delete : AuditAction.restore,
+      entityType: 'user',
+      entityId: id,
+      description: archived
+          ? 'Archived user: ${target.email}'
+          : 'Restored user from archive: ${target.email}',
     );
   }
 
@@ -1675,7 +1754,7 @@ class AuthRepository {
             .from('users')
             .select(
               'id,clinic_id,email,first_name,last_name,role,license_number,specialization,'
-              'contact_number,profile_image_url,is_active,pin_enabled,'
+              'contact_number,profile_image_url,is_active,archived_at,pin_enabled,'
               'last_login_at,created_at,updated_at',
             )
             .eq('auth_user_id', supabaseUser.id)

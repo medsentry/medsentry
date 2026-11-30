@@ -24,6 +24,7 @@ export 'reports_provider.dart';
 export 'settings_provider.dart';
 export 'feature_providers.dart';
 export 'activity_feed_provider.dart';
+export 'archive_providers.dart';
 export '../utils/pwa/pwa_installer.dart';
 
 import '../utils/pwa/pwa_installer.dart';
@@ -155,16 +156,26 @@ Future<Patient?> patient(Ref ref, String patientId) {
 }
 
 @Riverpod(keepAlive: true)
-Future<List<MedicalDocument>> documents(Ref ref) {
+Future<List<MedicalDocument>> documents(Ref ref) async {
   ref.watch(databaseChangesProvider);
   final clinicId = ref.watch(activeClinicIdProvider);
-  return ref.watch(databaseProvider).getDocuments(clinicId: clinicId);
+  final all = await ref
+      .watch(databaseProvider)
+      .getDocuments(clinicId: clinicId);
+  // Archived documents live on the Archive screen (archivedDocumentsProvider).
+  return all.where((d) => d.status != DocumentStatus.archived).toList();
 }
 
 @Riverpod(keepAlive: true)
-Future<List<MedicalDocument>> patientDocuments(Ref ref, String patientId) {
+Future<List<MedicalDocument>> patientDocuments(
+  Ref ref,
+  String patientId,
+) async {
   ref.watch(databaseChangesProvider);
-  return ref.watch(databaseProvider).getDocumentsForPatient(patientId);
+  final all = await ref
+      .watch(databaseProvider)
+      .getDocumentsForPatient(patientId);
+  return all.where((d) => d.status != DocumentStatus.archived).toList();
 }
 
 @Riverpod(keepAlive: true)
