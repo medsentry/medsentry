@@ -379,8 +379,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             !_sessionLocked &&
             !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
         ? (email.isEmpty
-              ? 'Enter your email address.'
-              : 'Enter a valid email address.')
+              ? 'Enter your Gmail address.'
+              : 'Enter a valid Gmail address.')
         : null;
     final passwordError = !_isPinLogin && password.isEmpty
         ? 'Enter your password.'
@@ -1090,7 +1090,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           if (!_sessionLocked) ...[
             _labeledField(
               palette,
-              'Email Address',
+              'Gmail Address',
               TextField(
                 controller: _emailController,
                 focusNode: _emailFocusNode,
@@ -1100,7 +1100,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 decoration: _fieldDecoration(
                   palette,
                   icon: Icons.mail_outline_rounded,
-                  hint: 'Enter your email',
+                  hint: 'Enter your Gmail',
                   error: _emailError,
                 ),
                 keyboardType: TextInputType.emailAddress,

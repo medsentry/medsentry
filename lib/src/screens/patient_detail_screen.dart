@@ -1664,13 +1664,13 @@ class _PatientEditDialogState extends ConsumerState<_PatientEditDialog> {
                     ),
                     AppTextField(
                       controller: _emailController,
-                      label: 'Email Address (Optional)',
+                      label: 'Gmail Address (Optional)',
                       icon: Icons.email_outlined,
                       keyboardType: TextInputType.emailAddress,
                       validator: (v) {
                         final t = v?.trim() ?? '';
                         if (t.isNotEmpty && !isValidEmailAddress(t)) {
-                          return 'Enter a valid email address.';
+                          return 'Enter a valid Gmail address.';
                         }
                         return null;
                       },

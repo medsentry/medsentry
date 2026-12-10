@@ -1886,7 +1886,7 @@ class _PatientRegistrationDialogState
       return 'Emergency contact number must be 11 digits and start with 09.';
     }
     if (!_isValidOptionalEmail(_emailController.text)) {
-      return 'Enter a valid email address or leave it blank.';
+      return 'Enter a valid Gmail address or leave it blank.';
     }
     if (_selectedCity == null ||
         _selectedBarangay == null ||
@@ -1970,7 +1970,7 @@ class _PatientRegistrationDialogState
         _isValidOptionalEmail(_emailController.text)) {
       return null;
     }
-    return 'Enter a valid email address or leave it blank.';
+    return 'Enter a valid Gmail address or leave it blank.';
   }
 
   String? _optionalPhilHealthError() {
@@ -2366,8 +2366,8 @@ class _PatientRegistrationDialogState
             icon: Icons.phone_outlined,
           ),
           _buildFormField(
-            label: 'Email Address',
-            hint: 'patient@email.com',
+            label: 'Gmail Address',
+            hint: 'patient@gmail.com',
             controller: _emailController,
             onChanged: (_) => setState(() {}),
             keyboardType: TextInputType.emailAddress,

@@ -3168,14 +3168,14 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
                     ),
                     _field(
                       controller: _emailController,
-                      label: 'Email Address',
+                      label: 'Gmail Address',
                       icon: Icons.email_outlined,
                       enabled: !_isEdit || isSuperAdmin,
                       required: true,
                       keyboardType: TextInputType.emailAddress,
                       helperText: isSuperAdmin && _isEdit
-                          ? 'Super Admin can update this staff member\'s login email address.'
-                          : 'Verification codes (OTP) will be sent to this email address for Staff & Admin logins.',
+                          ? 'Super Admin can update this staff member\'s login Gmail address.'
+                          : 'Verification codes (OTP) will be sent to this Gmail address for Staff & Admin logins.',
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -3460,9 +3460,9 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
             !isValidPersonName(trimmed)) {
           return 'Enter a valid name (2-50 letters).';
         }
-        if (label == 'Email Address' && trimmed.isNotEmpty) {
+        if (label == 'Gmail Address' && trimmed.isNotEmpty) {
           if (!isValidEmailAddress(trimmed)) {
-            return 'Enter a valid email address (e.g. user@rhu.gov.ph).';
+            return 'Enter a valid Gmail address (e.g. user@gmail.com).';
           }
         }
         if (label.contains('PIN') && trimmed.isNotEmpty) {

@@ -1230,8 +1230,8 @@ class _ClinicFormModalState extends ConsumerState<_ClinicFormModal> {
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: const InputDecoration(
-                              labelText: 'Official Email',
-                              hintText: 'e.g. rhu.cantilan@doh.gov.ph',
+                              labelText: 'Official Gmail',
+                              hintText: 'e.g. rhu.cantilan@gmail.com',
                               border: OutlineInputBorder(),
                               prefixIcon: Icon(Icons.email_outlined),
                             ),
@@ -1239,7 +1239,7 @@ class _ClinicFormModalState extends ConsumerState<_ClinicFormModal> {
                               final trimmed = v?.trim() ?? '';
                               if (trimmed.isEmpty) return null;
                               if (!isValidEmailAddress(trimmed)) {
-                                return 'Enter a valid email address.';
+                                return 'Enter a valid Gmail address.';
                               }
                               return null;
                             },
