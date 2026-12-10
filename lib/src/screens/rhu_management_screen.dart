@@ -80,7 +80,8 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      textStyle: const TextStyle(fontFamily: AppType.family,
+                      textStyle: const TextStyle(
+                        fontFamily: AppType.family,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -444,7 +445,9 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: isDark ? AppColors.inputSurface : AppColors.lightElevatedSurface,
+              color: isDark
+                  ? AppColors.inputSurface
+                  : AppColors.lightElevatedSurface,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: isDark
@@ -455,7 +458,9 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
             ),
             child: Icon(
               icon,
-              color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+              color: isDark
+                  ? AppColors.textSecondary
+                  : AppColors.lightTextSecondary,
               size: 16,
             ),
           ),

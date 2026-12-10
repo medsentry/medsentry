@@ -383,9 +383,8 @@ class PatientDetailScreen extends ConsumerWidget {
       isDestructive: false,
       icon: Icons.archive_outlined,
       type: ConfirmDialogType.warning,
-      action: () => ref
-          .read(patientRepositoryProvider)
-          .deletePatient(patient.id, userId),
+      action: () =>
+          ref.read(patientRepositoryProvider).deletePatient(patient.id, userId),
     );
     if (!archived || !context.mounted) return;
 
@@ -986,7 +985,7 @@ class _OverviewTab extends ConsumerWidget {
                 children: [
                   _InfoRow(label: 'First Name', value: patient.firstName),
                   _InfoRow(
-                    label: 'Middle Initial',
+                    label: 'Middle Name',
                     value: formatMiddleInitial(patient.middleName),
                   ),
                   _InfoRow(label: 'Last Name', value: patient.lastName),
@@ -1481,8 +1480,8 @@ class _PatientEditDialogState extends ConsumerState<_PatientEditDialog> {
                         ),
                         AppTextField(
                           controller: _middleInitialController,
-                          label: 'Middle Initial (MI) (e.g., Guerda)',
-                          hint: 'e.g. Guerda or G.',
+                          label: 'Middle Name',
+                          hint: 'e.g. Guerda',
                           onChanged: (_) => _markDirty(),
                         ),
                         AppDropdownField<String>(
@@ -2911,7 +2910,9 @@ class _PdfActionBarState extends State<_PdfActionBar> {
     final shape = RoundedRectangleBorder(borderRadius: AppRadius.roundedSm);
     const padding = EdgeInsets.symmetric(horizontal: 18, vertical: 14);
     final shareLabel = kIsWeb ? 'Download PDF' : 'Share PDF';
-    final accent = isDark ? AppColors.primaryEmerald : theme.colorScheme.primary;
+    final accent = isDark
+        ? AppColors.primaryEmerald
+        : theme.colorScheme.primary;
 
     final share = OutlinedButton.icon(
       onPressed: busy ? null : () => _run(_PdfAction.share),

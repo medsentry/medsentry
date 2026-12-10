@@ -571,7 +571,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               decoration: InputDecoration(
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                labelText: 'Purpose',
+                labelText: 'Purpose *',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -590,7 +590,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               decoration: InputDecoration(
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                labelText: 'Clinical Findings & Examination Observations',
+                labelText: 'Clinical Findings & Examination Observations *',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -610,7 +610,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               decoration: InputDecoration(
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                labelText: 'Medical Recommendations & Plan',
+                labelText: 'Medical Recommendations & Plan *',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -1609,6 +1609,19 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
     Patient selectedPatient, {
     required bool exportPdf,
   }) async {
+    if (_selectedType == CertificateType.medicalCertificate &&
+        (_purposeController.text.trim().isEmpty ||
+            _findingsController.text.trim().isEmpty ||
+            _recommendationsController.text.trim().isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please complete all required fields (Purpose, Clinical Findings, and Medical Recommendations).',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _isGenerating = true);
     try {
       final service = ref.read(certificateServiceProvider);

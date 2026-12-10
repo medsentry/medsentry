@@ -16,7 +16,7 @@ enum _ArchiveCategory {
   patients('Patients', Icons.people_outline_rounded),
   documents('Documents', Icons.folder_outlined),
   certificates('Certificates', Icons.description_outlined),
-  staff('Staff', Icons.manage_accounts_outlined),
+  staff('Accounts', Icons.manage_accounts_outlined),
   rhus('RHU Units', Icons.domain_outlined);
 
   const _ArchiveCategory(this.label, this.icon);
@@ -300,9 +300,9 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
         if (users.isEmpty) {
           return const EmptyPanel(
             icon: Icons.manage_accounts_outlined,
-            message: 'No archived staff accounts',
+            message: 'No deleted or archived accounts',
             detail:
-                'Deactivated or archived staff accounts appear here until restored.',
+                'Deleted or deactivated accounts appear here with options to recover or permanently delete them.',
           );
         }
         return RowsPanel(
@@ -316,6 +316,8 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                 subtitle:
                     '${user.roleDisplayName} · ${user.email}'
                     '${user.archivedAt != null ? ' · Archived ${formatDateTime12h(user.archivedAt!)}' : ''}',
+                restoreLabel: 'Recover Account',
+                deleteLabel: 'Delete Permanently',
                 onRestore: () => _restoreUser(context, user),
                 onDelete: () => _permanentlyDeleteUser(context, user),
               ),
@@ -756,6 +758,8 @@ class _ArchiveItemTile extends StatelessWidget {
     this.icon,
     required this.title,
     required this.subtitle,
+    this.restoreLabel = 'Restore',
+    this.deleteLabel,
     this.onView,
     required this.onRestore,
     this.onDelete,
@@ -767,6 +771,8 @@ class _ArchiveItemTile extends StatelessWidget {
   final IconData? icon;
   final String title;
   final String subtitle;
+  final String restoreLabel;
+  final String? deleteLabel;
   final VoidCallback? onView;
   final VoidCallback onRestore;
   final VoidCallback? onDelete;
@@ -838,11 +844,11 @@ class _ArchiveItemTile extends StatelessWidget {
                       dense: true,
                     ),
                   ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'restore',
                   child: ListTile(
-                    leading: Icon(Icons.unarchive_outlined),
-                    title: Text('Restore'),
+                    leading: const Icon(Icons.unarchive_outlined),
+                    title: Text(restoreLabel),
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                   ),
@@ -880,21 +886,42 @@ class _ArchiveItemTile extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onRestore,
                   icon: const Icon(Icons.unarchive_outlined, size: 16),
-                  label: const Text('Restore'),
+                  label: Text(restoreLabel),
                   style: t.filledButton,
                 ),
                 if (onDelete != null) ...[
                   const SizedBox(width: 6),
-                  IconButton(
-                    tooltip: 'Delete Permanently',
-                    icon: const Icon(
-                      Icons.delete_forever_outlined,
-                      size: 18,
-                      color: AppColors.dangerRed,
+                  if (deleteLabel != null)
+                    OutlinedButton.icon(
+                      onPressed: onDelete,
+                      icon: const Icon(
+                        Icons.delete_forever_outlined,
+                        size: 16,
+                        color: AppColors.dangerRed,
+                      ),
+                      label: Text(
+                        deleteLabel!,
+                        style: const TextStyle(color: AppColors.dangerRed),
+                      ),
+                      style: t.outlinedButton.copyWith(
+                        side: WidgetStatePropertyAll(
+                          BorderSide(
+                            color: AppColors.dangerRed.withValues(alpha: 0.45),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    IconButton(
+                      tooltip: 'Delete Permanently',
+                      icon: const Icon(
+                        Icons.delete_forever_outlined,
+                        size: 18,
+                        color: AppColors.dangerRed,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: onDelete,
                     ),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onDelete,
-                  ),
                 ],
               ],
             ),

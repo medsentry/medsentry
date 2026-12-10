@@ -135,45 +135,45 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                 final filteredPatients = _filterPatients(patients);
 
                 final header = _PatientsPageHeader(
-                      totalCount: patients.length,
-                      filteredCount: filteredPatients.length,
-                      barangayCount: barangays.length,
-                      onAddPatient: canRegisterPatients
-                          ? () => _showAddPatientDialog(context)
-                          : null,
-                      onExportRegistry: () =>
-                          _exportPatientRegistry(filteredPatients),
-                    );
+                  totalCount: patients.length,
+                  filteredCount: filteredPatients.length,
+                  barangayCount: barangays.length,
+                  onAddPatient: canRegisterPatients
+                      ? () => _showAddPatientDialog(context)
+                      : null,
+                  onExportRegistry: () =>
+                      _exportPatientRegistry(filteredPatients),
+                );
                 final toolbar = _PatientsToolbar(
-                      searchController: _searchController,
-                      searchQuery: _searchQuery,
-                      barangayFilter: _barangayFilter,
-                      purokFilter: _purokFilter,
-                      categoryFilter: _categoryFilter,
-                      viewMode: _viewMode,
-                      sortMode: _sortMode,
-                      barangays: barangays,
-                      puroks: puroks,
-                      onSearchChanged: _onSearchChanged,
-                      onClearSearch: () {
-                        _searchDebounce?.cancel();
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                      onBarangayChanged: (value) => setState(() {
-                        _barangayFilter = value;
-                        _purokFilter = null;
-                      }),
-                      onPurokChanged: (value) =>
-                          setState(() => _purokFilter = value),
-                      onCategoryChanged: (value) =>
-                          setState(() => _categoryFilter = value),
-                      onViewModeChanged: (value) =>
-                          setState(() => _viewMode = value),
-                      onSortModeChanged: (value) =>
-                          setState(() => _sortMode = value),
-                      onClearFilters: _clearFilters,
-                    );
+                  searchController: _searchController,
+                  searchQuery: _searchQuery,
+                  barangayFilter: _barangayFilter,
+                  purokFilter: _purokFilter,
+                  categoryFilter: _categoryFilter,
+                  viewMode: _viewMode,
+                  sortMode: _sortMode,
+                  barangays: barangays,
+                  puroks: puroks,
+                  onSearchChanged: _onSearchChanged,
+                  onClearSearch: () {
+                    _searchDebounce?.cancel();
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                  onBarangayChanged: (value) => setState(() {
+                    _barangayFilter = value;
+                    _purokFilter = null;
+                  }),
+                  onPurokChanged: (value) =>
+                      setState(() => _purokFilter = value),
+                  onCategoryChanged: (value) =>
+                      setState(() => _categoryFilter = value),
+                  onViewModeChanged: (value) =>
+                      setState(() => _viewMode = value),
+                  onSortModeChanged: (value) =>
+                      setState(() => _sortMode = value),
+                  onClearFilters: _clearFilters,
+                );
                 final list = filteredPatients.isEmpty
                     ? _EmptyPatientsState(
                         hasFilters: _hasActiveFilters,
@@ -197,7 +197,11 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [header, toolbar, Expanded(child: list)],
+                  children: [
+                    header,
+                    toolbar,
+                    Expanded(child: list),
+                  ],
                 );
               },
               loading: () => const LoadingState(),
@@ -284,27 +288,30 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
         final dobStr = p.dateOfBirth != null
             ? DateFormat('yyyy-MM-dd').format(p.dateOfBirth!)
             : '';
-        rows.add([
-          '"${p.id}"',
-          '"${p.fullName.replaceAll('"', '""')}"',
-          '"${p.gender ?? ''}"',
-          '"$dobStr"',
-          '"${p.age ?? ''}"',
-          '"${p.civilStatus ?? ''}"',
-          '"${p.barangay ?? ''}"',
-          '"${p.purokSitio ?? ''}"',
-          '"${p.contactNumber ?? ''}"',
-          '"${p.philHealthNumber ?? ''}"',
-          '"${p.category?.displayName ?? ''}"',
-          '"${p.isPwd ? 'Yes' : 'No'}"',
-        ].join(','));
+        rows.add(
+          [
+            '"${p.id}"',
+            '"${p.fullName.replaceAll('"', '""')}"',
+            '"${p.gender ?? ''}"',
+            '"$dobStr"',
+            '"${p.age ?? ''}"',
+            '"${p.civilStatus ?? ''}"',
+            '"${p.barangay ?? ''}"',
+            '"${p.purokSitio ?? ''}"',
+            '"${p.contactNumber ?? ''}"',
+            '"${p.philHealthNumber ?? ''}"',
+            '"${p.category?.displayName ?? ''}"',
+            '"${p.isPwd ? 'Yes' : 'No'}"',
+          ].join(','),
+        );
       }
       final csvContent = rows.join('\r\n');
       final settings = ref.read(systemSettingsProvider).valueOrNull;
-      final clinicPrefix = (settings?.clinicName.isNotEmpty == true
-              ? settings!.clinicName
-              : 'MedSentry_RHU')
-          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final clinicPrefix =
+          (settings?.clinicName.isNotEmpty == true
+                  ? settings!.clinicName
+                  : 'MedSentry_RHU')
+              .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
       final filename =
           '${clinicPrefix}_Patient_Registry_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}.csv';
       final path = await createFileExporter().exportTextFile(
@@ -312,7 +319,9 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
         content: csvContent,
       );
       if (path.isNotEmpty) {
-        await ref.read(auditServiceProvider).logAction(
+        await ref
+            .read(auditServiceProvider)
+            .logAction(
               action: AuditAction.export,
               entityType: AuditEntityTypes.patient,
               details:
@@ -492,8 +501,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                   child: IconButton(
                     icon: const Icon(Icons.close),
                     tooltip: 'Close preview',
-                    onPressed: () =>
-                        setState(() => _selectedPatientId = null),
+                    onPressed: () => setState(() => _selectedPatientId = null),
                   ),
                 ),
               ],
@@ -508,8 +516,9 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
     final isWide = MediaQuery.sizeOf(context).width >= 1100;
     if (isWide) {
       setState(() {
-        _selectedPatientId =
-            (_selectedPatientId == patient.id) ? null : patient.id;
+        _selectedPatientId = (_selectedPatientId == patient.id)
+            ? null
+            : patient.id;
       });
     } else {
       context.push('/patients/${patient.id}');
@@ -547,9 +556,7 @@ class _PatientsPageHeader extends StatelessWidget {
               color: isDark ? AppColors.cardSurface : Colors.white,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: isDark
-                    ? AppColors.borderSubtle
-                    : AppColors.lightBorder,
+                color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
               ),
             ),
             child: LayoutBuilder(
@@ -614,10 +621,16 @@ class _PatientsPageHeader extends StatelessWidget {
                           ),
                         ),
                         onPressed: onExportRegistry,
-                        icon: const Icon(Icons.file_download_outlined, size: 15),
+                        icon: const Icon(
+                          Icons.file_download_outlined,
+                          size: 15,
+                        ),
                         label: const Text(
                           'Export CSV',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       )
                     : null;
@@ -626,9 +639,12 @@ class _PatientsPageHeader extends StatelessWidget {
                     ? FilledButton.icon(
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.accent(
-                    Theme.of(context).brightness == Brightness.dark,
-                  ),
-                          foregroundColor: Theme.of(context).brightness == Brightness.dark ? AppColors.textOnEmerald : Colors.white,
+                            Theme.of(context).brightness == Brightness.dark,
+                          ),
+                          foregroundColor:
+                              Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.textOnEmerald
+                              : Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 8,
@@ -641,7 +657,10 @@ class _PatientsPageHeader extends StatelessWidget {
                         icon: const Icon(Icons.person_add_alt_1, size: 15),
                         label: const Text(
                           'Register Patient',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       )
                     : null;
@@ -656,10 +675,7 @@ class _PatientsPageHeader extends StatelessWidget {
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
-                          children: [
-                            ?exportButton,
-                            ?registerButton,
-                          ],
+                          children: [?exportButton, ?registerButton],
                         ),
                       ],
                     ],
@@ -673,9 +689,7 @@ class _PatientsPageHeader extends StatelessWidget {
                       exportButton,
                       const SizedBox(width: 8),
                     ],
-                    if (registerButton != null) ...[
-                      registerButton,
-                    ],
+                    if (registerButton != null) ...[registerButton],
                   ],
                 );
               },
@@ -688,9 +702,7 @@ class _PatientsPageHeader extends StatelessWidget {
               color: isDark ? AppColors.cardSurface : Colors.white,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: isDark
-                    ? AppColors.borderSubtle
-                    : AppColors.lightBorder,
+                color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
               ),
             ),
             // Wraps onto a second line on phones instead of overflowing.
@@ -765,7 +777,6 @@ class _PatientsPageHeader extends StatelessWidget {
   }
 }
 
-
 class _PatientsToolbar extends StatefulWidget {
   final TextEditingController searchController;
   final String searchQuery;
@@ -833,7 +844,8 @@ class _PatientsToolbarState extends State<_PatientsToolbar> {
           horizontal: 14,
           vertical: 11,
         ),
-        hintText: 'Search by patient name, PhilHealth number, ID, or contact...',
+        hintText:
+            'Search by patient name, PhilHealth number, ID, or contact...',
         hintStyle: TextStyle(
           fontSize: 15,
           color: isDark ? AppColors.textTertiary : AppColors.lightTextMuted,
@@ -859,13 +871,17 @@ class _PatientsToolbarState extends State<_PatientsToolbar> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
-            color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+            color: isDark
+                ? AppColors.borderSubtle
+                : AppColors.lightBorderActive,
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
-            color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+            color: isDark
+                ? AppColors.borderSubtle
+                : AppColors.lightBorderActive,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -1086,9 +1102,12 @@ class _FilterDropdown<T> extends StatelessWidget {
       isExpanded: true,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(fontFamily: AppType.family,
+        labelStyle: TextStyle(
+          fontFamily: AppType.family,
           fontSize: 14,
-          color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+          color: isDark
+              ? AppColors.textSecondary
+              : AppColors.lightTextSecondary,
         ),
         isDense: true,
         filled: true,
@@ -1097,13 +1116,17 @@ class _FilterDropdown<T> extends StatelessWidget {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
-            color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+            color: isDark
+                ? AppColors.borderSubtle
+                : AppColors.lightBorderActive,
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
-            color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+            color: isDark
+                ? AppColors.borderSubtle
+                : AppColors.lightBorderActive,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -1256,12 +1279,16 @@ class _BarangaySectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = isDark ? AppColors.primaryEmerald : Theme.of(context).colorScheme.primary;
+    final primary = isDark
+        ? AppColors.primaryEmerald
+        : Theme.of(context).colorScheme.primary;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.elevatedSurface : primary.withValues(alpha: 0.08),
+        color: isDark
+            ? AppColors.elevatedSurface
+            : primary.withValues(alpha: 0.08),
         borderRadius: AppRadius.roundedSm,
         border: Border.all(
           color: isDark ? AppColors.border : primary.withValues(alpha: 0.15),
@@ -1269,18 +1296,12 @@ class _BarangaySectionHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 18,
-            color: primary,
-          ),
+          Icon(icon, size: 18, color: primary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               barangay,
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: isDark ? AppColors.textPrimary : null,
               ),
@@ -1289,7 +1310,9 @@ class _BarangaySectionHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.primaryEmeraldSubtle : primary.withValues(alpha: 0.1),
+              color: isDark
+                  ? AppColors.primaryEmeraldSubtle
+                  : primary.withValues(alpha: 0.1),
               borderRadius: AppRadius.roundedSm,
             ),
             child: Text(
@@ -1297,7 +1320,9 @@ class _BarangaySectionHeader extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
-                color: isDark ? primary : Color.lerp(primary, Colors.black, 0.3),
+                color: isDark
+                    ? primary
+                    : Color.lerp(primary, Colors.black, 0.3),
               ),
             ),
           ),
@@ -1387,7 +1412,9 @@ class _EmptyPatientsState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              hasFilters ? Icons.search_off_rounded : Icons.people_outline_rounded,
+              hasFilters
+                  ? Icons.search_off_rounded
+                  : Icons.people_outline_rounded,
               size: 38,
               color: isDark ? AppColors.textTertiary : AppColors.lightTextMuted,
             ),
@@ -1397,7 +1424,9 @@ class _EmptyPatientsState extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
+                color: isDark
+                    ? AppColors.textPrimary
+                    : AppColors.lightTextPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -1408,7 +1437,9 @@ class _EmptyPatientsState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.textSecondary
+                    : AppColors.lightTextSecondary,
                 height: 1.4,
               ),
             ),
@@ -1417,14 +1448,19 @@ class _EmptyPatientsState extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onClearFilters,
                 icon: const Icon(Icons.filter_alt_off_outlined, size: 15),
-                label: const Text('Clear All Filters', style: TextStyle(fontSize: 13)),
+                label: const Text(
+                  'Clear All Filters',
+                  style: TextStyle(fontSize: 13),
+                ),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(double.infinity, 40),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                   side: BorderSide(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorderActive,
                   ),
                 ),
               )
@@ -1440,7 +1476,10 @@ class _EmptyPatientsState extends StatelessWidget {
                   backgroundColor: AppColors.accent(
                     Theme.of(context).brightness == Brightness.dark,
                   ),
-                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? AppColors.textOnEmerald : Colors.white,
+                  foregroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.textOnEmerald
+                      : Colors.white,
                   minimumSize: const Size(double.infinity, 40),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -1508,10 +1547,10 @@ class _PatientRegistrationDialogState
     final list = current.isEmpty
         ? <String>[]
         : current
-            .split(',')
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty && s != 'NKDA')
-            .toList();
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty && s != 'NKDA')
+              .toList();
 
     if (list.contains(allergy)) {
       list.remove(allergy);
@@ -1645,13 +1684,12 @@ class _PatientRegistrationDialogState
         _dateOfBirth != null &&
         _gender != null &&
         _civilStatus != null &&
-        (_streetController.text.trim().isEmpty ||
-            isValidPostalAddress(_streetController.text)) &&
+        isValidPostalAddress(_streetController.text) &&
         _selectedBarangay != null &&
         _selectedPurok != null &&
         _selectedCity != null &&
         _zipCodeController.text.trim().isNotEmpty &&
-        _isValidOptionalMobile(_contactNumberController.text) &&
+        _isValidMobile(_contactNumberController.text) &&
         _isValidOptionalEmail(_emailController.text) &&
         isValidPersonName(_emergencyNameController.text) &&
         _emergencyRelationController.text.trim().isNotEmpty &&
@@ -1866,8 +1904,7 @@ class _PatientRegistrationDialogState
         !isValidPersonName(_lastNameController.text)) {
       return 'Enter valid first and last names (2-50 letters).';
     }
-    if (_streetController.text.trim().isNotEmpty &&
-        !isValidPostalAddress(_streetController.text)) {
+    if (!isValidPostalAddress(_streetController.text)) {
       return 'Enter a valid street address (3-200 characters).';
     }
     if (!isValidPersonName(_emergencyNameController.text)) {
@@ -1879,7 +1916,7 @@ class _PatientRegistrationDialogState
     if (_civilStatus == null) {
       return 'Please select civil status.';
     }
-    if (!_isValidOptionalMobile(_contactNumberController.text)) {
+    if (!_isValidMobile(_contactNumberController.text)) {
       return 'Patient mobile number must be 11 digits and start with 09.';
     }
     if (!_isValidMobile(_emergencyContactController.text)) {
@@ -1902,10 +1939,6 @@ class _PatientRegistrationDialogState
 
   bool _isValidMobile(String value) {
     return isValidPhilippinePhone(value);
-  }
-
-  bool _isValidOptionalMobile(String value) {
-    return value.trim().isEmpty || _isValidMobile(value);
   }
 
   bool _isValidOptionalEmail(String value) {
@@ -1994,14 +2027,16 @@ class _PatientRegistrationDialogState
         children: [
           AppFormSection(
             title: 'Personal Demographics',
-            subtitle: 'Official legal name, birth date, gender, and civil status',
+            subtitle:
+                'Official legal name, birth date, gender, and civil status',
             icon: Icons.badge_outlined,
             child: _buildStep1PersonalInfo(),
           ),
           const SizedBox(height: 16),
           AppFormSection(
             title: 'Address & Contact Details',
-            subtitle: 'Residential location, contact numbers, and email address',
+            subtitle:
+                'Residential location, contact numbers, and email address',
             icon: Icons.home_outlined,
             child: _buildStep2ContactInfo(),
           ),
@@ -2054,9 +2089,10 @@ class _PatientRegistrationDialogState
             required: true,
             value: _assignedClinicId,
             items: [
-              for (final clinic in (ref.watch(clinicsProvider).valueOrNull ??
-                      const <Clinic>[])
-                  .where((clinic) => clinic.isActive))
+              for (final clinic
+                  in (ref.watch(clinicsProvider).valueOrNull ??
+                          const <Clinic>[])
+                      .where((clinic) => clinic.isActive))
                 DropdownMenuItem(value: clinic.id, child: Text(clinic.name)),
             ],
             onChanged: (value) => setState(() => _assignedClinicId = value),
@@ -2067,7 +2103,10 @@ class _PatientRegistrationDialogState
           const Divider(),
           const SizedBox(height: 24),
         ],
-        _buildSectionHeader('Personal Information (Full Name)', Icons.badge_outlined),
+        _buildSectionHeader(
+          'Personal Information (Full Name)',
+          Icons.badge_outlined,
+        ),
         _buildFormRow([
           _buildFormField(
             label: 'Last Name (LN)',
@@ -2088,11 +2127,11 @@ class _PatientRegistrationDialogState
             icon: Icons.person_outline,
           ),
           _buildFormField(
-            label: 'Middle Initial (MI)',
-            hint: 'e.g. Guerda or G.',
+            label: 'Middle Name',
+            hint: 'e.g. Guerda',
             controller: _middleNameController,
             onChanged: (_) => setState(() {}),
-            width: 150,
+            width: 190,
             icon: Icons.person_outline,
           ),
           _buildDropdownField(
@@ -2325,6 +2364,7 @@ class _PatientRegistrationDialogState
         _buildFormField(
           label: 'Street / House No.',
           hint: 'House #, Street name, Subdivision',
+          required: true,
           controller: _streetController,
           onChanged: (_) => setState(() {}),
           errorText: _requiredTextError(_streetController, 'Street address'),
@@ -2352,7 +2392,7 @@ class _PatientRegistrationDialogState
           _buildFormField(
             label: 'Mobile Number',
             hint: '09XXXXXXXXX',
-            required: false,
+            required: true,
             controller: _contactNumberController,
             onChanged: (_) => setState(() {}),
             keyboardType: TextInputType.phone,
@@ -2361,7 +2401,7 @@ class _PatientRegistrationDialogState
             errorText: _mobileError(
               _contactNumberController,
               'Mobile number',
-              required: false,
+              required: true,
             ),
             icon: Icons.phone_outlined,
           ),
@@ -2527,10 +2567,10 @@ class _PatientRegistrationDialogState
             label: 'Patient Category',
             value: _patientCategory != null
                 ? (PatientCategory.values
-                        .where((e) => e.name == _patientCategory)
-                        .firstOrNull
-                        ?.displayName ??
-                    _patientCategory!)
+                          .where((e) => e.name == _patientCategory)
+                          .firstOrNull
+                          ?.displayName ??
+                      _patientCategory!)
                 : 'Select date of birth first',
             icon: Icons.category_outlined,
           ),
@@ -2914,16 +2954,14 @@ class _PatientListTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: isSelected
             ? (isDark
-                ? AppColors.primaryEmeraldSubtle
-                : const Color(0xFFF0FDF4))
+                  ? AppColors.primaryEmeraldSubtle
+                  : const Color(0xFFF0FDF4))
             : (isDark ? AppColors.cardSurface : Colors.white),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isSelected
               ? AppColors.primaryEmerald
-              : (isDark
-                  ? AppColors.borderSubtle
-                  : AppColors.lightBorder),
+              : (isDark ? AppColors.borderSubtle : AppColors.lightBorder),
           width: isSelected ? 1.5 : 1.0,
         ),
       ),
@@ -3061,8 +3099,8 @@ class _PatientListTile extends StatelessWidget {
                 color: isSelected
                     ? AppColors.primaryEmerald
                     : (isDark
-                        ? AppColors.textTertiary
-                        : AppColors.lightTextMuted),
+                          ? AppColors.textTertiary
+                          : AppColors.lightTextMuted),
               ),
             ],
           ),
@@ -3091,16 +3129,14 @@ class _PatientGridCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: isSelected
             ? (isDark
-                ? AppColors.primaryEmeraldSubtle
-                : const Color(0xFFF0FDF4))
+                  ? AppColors.primaryEmeraldSubtle
+                  : const Color(0xFFF0FDF4))
             : (isDark ? AppColors.cardSurface : Colors.white),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isSelected
               ? AppColors.primaryEmerald
-              : (isDark
-                  ? AppColors.borderSubtle
-                  : AppColors.lightBorder),
+              : (isDark ? AppColors.borderSubtle : AppColors.lightBorder),
           width: isSelected ? 1.5 : 1.0,
         ),
       ),
@@ -3257,6 +3293,5 @@ String _locationLabel(String? value, String fallback) {
   final trimmed = value?.trim();
   return trimmed == null || trimmed.isEmpty ? fallback : trimmed;
 }
-
 
 // Patient registration with Philippine address support and auto age/category detection

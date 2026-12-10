@@ -1956,9 +1956,9 @@ class _DocumentUploadDialogState extends ConsumerState<DocumentUploadDialog> {
             ),
             const SizedBox(height: 16),
             AppFormSection(
-              title: 'Document Source & Attachment',
+              title: 'Supporting Document & Attachment *',
               subtitle:
-                  'Scan using physical flatbed/ADF or live camera, or upload existing file',
+                  'Required: scan using physical flatbed/ADF or live camera, or upload an existing file',
               icon: Icons.attach_file_rounded,
               child: _PickedFilePanel(
                 pickedFile: _pickedFile,
@@ -2031,7 +2031,18 @@ class _DocumentUploadDialogState extends ConsumerState<DocumentUploadDialog> {
   Future<void> _saveDocument() async {
     final patient = _selectedPatient;
     final picked = _pickedFile;
-    if (patient == null || picked == null) return;
+    if (patient == null ||
+        _titleController.text.trim().isEmpty ||
+        picked == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Complete all required fields (patient, document title, and supporting document attachment).',
+          ),
+        ),
+      );
+      return;
+    }
     if (!(ref.read(currentUserProvider)?.canManageDocuments ?? false)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -2178,7 +2189,7 @@ class _PatientSearchDropdown extends StatelessWidget {
           controller: textController,
           focusNode: fieldFocusNode,
           decoration: InputDecoration(
-            labelText: 'Attach to patient',
+            labelText: 'Attach to patient *',
             hintText: 'Search name, PhilHealth, contact, barangay, or purok',
             border: const OutlineInputBorder(),
             prefixIcon: const Icon(Icons.person_search_outlined),

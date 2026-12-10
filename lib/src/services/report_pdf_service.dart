@@ -1217,7 +1217,7 @@ class ReportPdfService {
               data: [
                 ['Full Name', patient.fullName, 'PhilHealth Identification', patient.philHealthNumber ?? 'None / Unenrolled'],
                 ['Last Name', patient.lastName, 'First Name', patient.firstName],
-                ['Middle Initial', patient.middleName?.isNotEmpty == true ? patient.middleName! : 'N/A', 'Suffix', patient.suffix ?? 'None'],
+                ['Middle Name', patient.middleName?.isNotEmpty == true ? patient.middleName! : 'N/A', 'Suffix', patient.suffix ?? 'None'],
                 ['Date of Birth', dobStr, 'Age / Sex', '${patient.age ?? 'N/A'} yrs / ${(patient.gender ?? 'N/A').toUpperCase()}'],
                 ['Civil Status', (patient.civilStatus ?? 'N/A').toUpperCase(), 'Blood Type', patient.bloodType ?? 'Unspecified'],
                 ['Target Category', patient.category?.displayName ?? 'General Patient', 'Registration Date', regDateStr],

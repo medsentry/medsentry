@@ -346,7 +346,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       .setThemeMode(newSelection.first);
                 },
               ),
-
             ],
           ),
         ),
@@ -462,7 +461,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w500,
-          color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+          color: isDark
+              ? AppColors.textSecondary
+              : AppColors.lightTextSecondary,
         ),
       ),
       trailing: Text(
@@ -1705,64 +1706,64 @@ class _StaffManagementPanelState extends ConsumerState<StaffManagementPanel>
     final query = _searchQuery.trim().toLowerCase();
     final phoneQuery = query.replaceAll(RegExp(r'\D'), '');
     final scopedUsers = (usersAsync.valueOrNull ?? <User>[]).where((u) {
-          if (currentUser == null) return false;
-          // Archived accounts are listed on the Archive screen.
-          if (u.isArchived) return false;
+      if (currentUser == null) return false;
+      // Archived accounts are listed on the Archive screen.
+      if (u.isArchived) return false;
 
-          if (!currentUser.isSuperAdmin) {
-            // Administrators only manage accounts within their assigned RHU clinic.
-            // Super administrators must NEVER be displayed or managed in clinic staff views.
-            if (u.role == UserRole.superAdmin) return false;
+      if (!currentUser.isSuperAdmin) {
+        // Administrators only manage accounts within their assigned RHU clinic.
+        // Super administrators must NEVER be displayed or managed in clinic staff views.
+        if (u.role == UserRole.superAdmin) return false;
 
-            // Always display the currentUser's own account
-            if (u.id != currentUser.id) {
-              // If current user is assigned to an RHU, allow accounts assigned to the same RHU
-              // OR unassigned accounts (so administrators can view and manage unassigned personnel)
-              if (currentUser.clinicId != null &&
-                  u.clinicId != null &&
-                  u.clinicId != currentUser.clinicId) {
-                return false;
-              }
-            }
-          } else if (widget.lockedClinicId != null) {
-            if (u.clinicId != widget.lockedClinicId) return false;
-          } else {
-            // Super Administrator facility filter. Super Admins have no
-            // facility by design, so they get their own category rather
-            // than appearing under Unassigned.
-            if (_selectedClinicFilter != null) {
-              if (_selectedClinicFilter == _superAdminsFilter) {
-                if (u.role != UserRole.superAdmin) return false;
-              } else if (_selectedClinicFilter == '__unassigned__') {
-                if (u.clinicId != null || u.role == UserRole.superAdmin) {
-                  return false;
-                }
-              } else if (u.clinicId != _selectedClinicFilter) {
-                return false;
-              }
-            }
+        // Always display the currentUser's own account
+        if (u.id != currentUser.id) {
+          // If current user is assigned to an RHU, allow accounts assigned to the same RHU
+          // OR unassigned accounts (so administrators can view and manage unassigned personnel)
+          if (currentUser.clinicId != null &&
+              u.clinicId != null &&
+              u.clinicId != currentUser.clinicId) {
+            return false;
           }
+        }
+      } else if (widget.lockedClinicId != null) {
+        if (u.clinicId != widget.lockedClinicId) return false;
+      } else {
+        // Super Administrator facility filter. Super Admins have no
+        // facility by design, so they get their own category rather
+        // than appearing under Unassigned.
+        if (_selectedClinicFilter != null) {
+          if (_selectedClinicFilter == _superAdminsFilter) {
+            if (u.role != UserRole.superAdmin) return false;
+          } else if (_selectedClinicFilter == '__unassigned__') {
+            if (u.clinicId != null || u.role == UserRole.superAdmin) {
+              return false;
+            }
+          } else if (u.clinicId != _selectedClinicFilter) {
+            return false;
+          }
+        }
+      }
 
-          if (query.isEmpty) return true;
-          final clinic = clinics.where((c) => c.id == u.clinicId).firstOrNull;
-          final clinicMatches =
-              clinic != null &&
-              (clinic.name.toLowerCase().contains(query) ||
-                  clinic.code.toLowerCase().contains(query));
-          final unassignedMatches =
-              u.clinicId == null && 'unassigned'.contains(query);
+      if (query.isEmpty) return true;
+      final clinic = clinics.where((c) => c.id == u.clinicId).firstOrNull;
+      final clinicMatches =
+          clinic != null &&
+          (clinic.name.toLowerCase().contains(query) ||
+              clinic.code.toLowerCase().contains(query));
+      final unassignedMatches =
+          u.clinicId == null && 'unassigned'.contains(query);
 
-          return u.fullName.toLowerCase().contains(query) ||
-              u.email.toLowerCase().contains(query) ||
-              u.roleDisplay.toLowerCase().contains(query) ||
-              clinicMatches ||
-              unassignedMatches ||
-              (u.contactNumber?.toLowerCase().contains(query) ?? false) ||
-              (phoneQuery.isNotEmpty &&
-                  (u.contactNumber ?? '')
-                      .replaceAll(RegExp(r'\D'), '')
-                      .contains(phoneQuery));
-        }).toList();
+      return u.fullName.toLowerCase().contains(query) ||
+          u.email.toLowerCase().contains(query) ||
+          u.roleDisplay.toLowerCase().contains(query) ||
+          clinicMatches ||
+          unassignedMatches ||
+          (u.contactNumber?.toLowerCase().contains(query) ?? false) ||
+          (phoneQuery.isNotEmpty &&
+              (u.contactNumber ?? '')
+                  .replaceAll(RegExp(r'\D'), '')
+                  .contains(phoneQuery));
+    }).toList();
     final activeCount = scopedUsers.where((u) => u.isActive).length;
     final inactiveCount = scopedUsers.length - activeCount;
 
@@ -1818,325 +1819,332 @@ class _StaffManagementPanelState extends ConsumerState<StaffManagementPanel>
         .toList();
 
     final header = <Widget>[
-        // Search & Refresh Row
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 40,
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _searchQuery = value),
-                    style: TextStyle(
+      // Search & Refresh Row
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 40,
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _searchQuery = value),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isDark
+                        ? AppColors.textPrimary
+                        : AppColors.lightTextPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Search users by name, email, phone, or role...',
+                    hintStyle: TextStyle(
                       fontSize: 14,
                       color: isDark
-                          ? AppColors.textPrimary
-                          : AppColors.lightTextPrimary,
+                          ? AppColors.textSecondary
+                          : AppColors.lightTextMuted,
                     ),
-                    decoration: InputDecoration(
-                      hintText:
-                          'Search users by name, email, phone, or role...',
-                      hintStyle: TextStyle(
-                        fontSize: 14,
+                    prefixIcon: Icon(
+                      Icons.search,
+                      size: 16,
+                      color: isDark
+                          ? AppColors.textSecondary
+                          : AppColors.lightTextSecondary,
+                    ),
+                    suffixIcon: _searchQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            icon: const Icon(Icons.clear, size: 14),
+                          ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(
                         color: isDark
-                            ? AppColors.textSecondary
-                            : AppColors.lightTextMuted,
+                            ? AppColors.borderSubtle
+                            : AppColors.lightBorderActive,
                       ),
-                      prefixIcon: Icon(
-                        Icons.search,
-                        size: 16,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(
                         color: isDark
-                            ? AppColors.textSecondary
-                            : AppColors.lightTextSecondary,
+                            ? AppColors.borderSubtle
+                            : AppColors.lightBorderActive,
                       ),
-                      suffixIcon: _searchQuery.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                              icon: const Icon(Icons.clear, size: 14),
-                            ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: isDark
-                              ? AppColors.borderSubtle
-                              : AppColors.lightBorderActive,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: isDark
-                              ? AppColors.borderSubtle
-                              : AppColors.lightBorderActive,
-                        ),
-                      ),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
+                    ),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                height: 40,
-                width: 40,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.inputSurface
-                      : AppColors.lightAppBackground,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isDark
-                        ? AppColors.borderSubtle
-                        : AppColors.lightBorderActive,
-                    width: 1,
-                  ),
-                ),
-                child: IconButton(
-                  tooltip: 'Refresh staff accounts',
-                  icon: Icon(
-                    Icons.refresh_rounded,
-                    size: 18,
-                    color: isDark
-                        ? AppColors.textSecondary
-                        : AppColors.lightTextSecondary,
-                  ),
-                  onPressed: () => ref.invalidate(usersProvider),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Facility Filter Chips for Super Admin
-        if (isSuperAdmin && widget.lockedClinicId == null) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  ChoiceChip(
-                    label: Text('All Facilities (${activeUsersList.length})'),
-                    labelStyle: TextStyle(fontFamily: AppType.family,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: _selectedClinicFilter == null
-                          ? AppColors.accent(isDark)
-                          : (isDark
-                                ? AppColors.textSecondary
-                                : AppColors.lightTextSecondary),
-                    ),
-                    selected: _selectedClinicFilter == null,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    side: BorderSide(
-                      color: _selectedClinicFilter == null
-                          ? AppColors.accent(isDark)
-                          : (isDark
-                                ? AppColors.borderSubtle
-                                : AppColors.lightBorderActive),
-                    ),
-                    onSelected: (selected) {
-                      if (selected) {
-                        setState(() => _selectedClinicFilter = null);
-                      }
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    avatar: const Icon(Icons.shield_outlined, size: 14),
-                    label: Text(
-                      'Super Admins (${activeUsersList.where((u) => u.role == UserRole.superAdmin).length})',
-                    ),
-                    labelStyle: TextStyle(fontFamily: AppType.family,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: _selectedClinicFilter == _superAdminsFilter
-                          ? AppColors.accent(isDark)
-                          : (isDark
-                                ? AppColors.textSecondary
-                                : AppColors.lightTextSecondary),
-                    ),
-                    selected: _selectedClinicFilter == _superAdminsFilter,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    side: BorderSide(
-                      color: _selectedClinicFilter == _superAdminsFilter
-                          ? AppColors.accent(isDark)
-                          : (isDark
-                                ? AppColors.borderSubtle
-                                : AppColors.lightBorderActive),
-                    ),
-                    onSelected: (selected) {
-                      setState(() {
-                        _selectedClinicFilter = selected
-                            ? _superAdminsFilter
-                            : null;
-                      });
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(
-                      'Unassigned (${activeUsersList.where((u) => u.clinicId == null && u.role != UserRole.superAdmin).length})',
-                    ),
-                    labelStyle: TextStyle(fontFamily: AppType.family,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: _selectedClinicFilter == '__unassigned__'
-                          ? AppColors.accent(isDark)
-                          : (isDark
-                                ? AppColors.textSecondary
-                                : AppColors.lightTextSecondary),
-                    ),
-                    selected: _selectedClinicFilter == '__unassigned__',
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    side: BorderSide(
-                      color: _selectedClinicFilter == '__unassigned__'
-                          ? AppColors.accent(isDark)
-                          : (isDark
-                                ? AppColors.borderSubtle
-                                : AppColors.lightBorderActive),
-                    ),
-                    onSelected: (selected) {
-                      setState(() {
-                        _selectedClinicFilter = selected
-                            ? '__unassigned__'
-                            : null;
-                      });
-                    },
-                  ),
-                  ...clinics.map((clinic) {
-                    final clinicCount = activeUsersList
-                        .where((u) => u.clinicId == clinic.id)
-                        .length;
-                    final isSelected = _selectedClinicFilter == clinic.id;
-                    return Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: ChoiceChip(
-                        label: Text('${clinic.name} ($clinicCount)'),
-                        labelStyle: TextStyle(fontFamily: AppType.family,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          color: isSelected
-                              ? AppColors.accent(isDark)
-                              : (isDark
-                                    ? AppColors.textSecondary
-                                    : AppColors.lightTextSecondary),
-                        ),
-                        selected: isSelected,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        side: BorderSide(
-                          color: isSelected
-                              ? AppColors.accent(isDark)
-                              : (isDark
-                                    ? AppColors.borderSubtle
-                                    : AppColors.lightBorderActive),
-                        ),
-                        onSelected: (selected) {
-                          setState(() {
-                            _selectedClinicFilter = selected ? clinic.id : null;
-                          });
-                        },
-                      ),
-                    );
-                  }),
-                ],
               ),
             ),
+            const SizedBox(width: 8),
+            Container(
+              height: 40,
+              width: 40,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.inputSurface
+                    : AppColors.lightAppBackground,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isDark
+                      ? AppColors.borderSubtle
+                      : AppColors.lightBorderActive,
+                  width: 1,
+                ),
+              ),
+              child: IconButton(
+                tooltip: 'Refresh staff accounts',
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  size: 18,
+                  color: isDark
+                      ? AppColors.textSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+                onPressed: () => ref.invalidate(usersProvider),
+              ),
+            ),
+          ],
+        ),
+      ),
+
+      // Facility Filter Chips for Super Admin
+      if (isSuperAdmin && widget.lockedClinicId == null) ...[
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                ChoiceChip(
+                  label: Text('All Facilities (${activeUsersList.length})'),
+                  labelStyle: TextStyle(
+                    fontFamily: AppType.family,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: _selectedClinicFilter == null
+                        ? AppColors.accent(isDark)
+                        : (isDark
+                              ? AppColors.textSecondary
+                              : AppColors.lightTextSecondary),
+                  ),
+                  selected: _selectedClinicFilter == null,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  side: BorderSide(
+                    color: _selectedClinicFilter == null
+                        ? AppColors.accent(isDark)
+                        : (isDark
+                              ? AppColors.borderSubtle
+                              : AppColors.lightBorderActive),
+                  ),
+                  onSelected: (selected) {
+                    if (selected) {
+                      setState(() => _selectedClinicFilter = null);
+                    }
+                  },
+                ),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  avatar: const Icon(Icons.shield_outlined, size: 14),
+                  label: Text(
+                    'Super Admins (${activeUsersList.where((u) => u.role == UserRole.superAdmin).length})',
+                  ),
+                  labelStyle: TextStyle(
+                    fontFamily: AppType.family,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: _selectedClinicFilter == _superAdminsFilter
+                        ? AppColors.accent(isDark)
+                        : (isDark
+                              ? AppColors.textSecondary
+                              : AppColors.lightTextSecondary),
+                  ),
+                  selected: _selectedClinicFilter == _superAdminsFilter,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  side: BorderSide(
+                    color: _selectedClinicFilter == _superAdminsFilter
+                        ? AppColors.accent(isDark)
+                        : (isDark
+                              ? AppColors.borderSubtle
+                              : AppColors.lightBorderActive),
+                  ),
+                  onSelected: (selected) {
+                    setState(() {
+                      _selectedClinicFilter = selected
+                          ? _superAdminsFilter
+                          : null;
+                    });
+                  },
+                ),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(
+                    'Unassigned (${activeUsersList.where((u) => u.clinicId == null && u.role != UserRole.superAdmin).length})',
+                  ),
+                  labelStyle: TextStyle(
+                    fontFamily: AppType.family,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: _selectedClinicFilter == '__unassigned__'
+                        ? AppColors.accent(isDark)
+                        : (isDark
+                              ? AppColors.textSecondary
+                              : AppColors.lightTextSecondary),
+                  ),
+                  selected: _selectedClinicFilter == '__unassigned__',
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  side: BorderSide(
+                    color: _selectedClinicFilter == '__unassigned__'
+                        ? AppColors.accent(isDark)
+                        : (isDark
+                              ? AppColors.borderSubtle
+                              : AppColors.lightBorderActive),
+                  ),
+                  onSelected: (selected) {
+                    setState(() {
+                      _selectedClinicFilter = selected
+                          ? '__unassigned__'
+                          : null;
+                    });
+                  },
+                ),
+                ...clinics.map((clinic) {
+                  final clinicCount = activeUsersList
+                      .where((u) => u.clinicId == clinic.id)
+                      .length;
+                  final isSelected = _selectedClinicFilter == clinic.id;
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: ChoiceChip(
+                      label: Text('${clinic.name} ($clinicCount)'),
+                      labelStyle: TextStyle(
+                        fontFamily: AppType.family,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: isSelected
+                            ? AppColors.accent(isDark)
+                            : (isDark
+                                  ? AppColors.textSecondary
+                                  : AppColors.lightTextSecondary),
+                      ),
+                      selected: isSelected,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      side: BorderSide(
+                        color: isSelected
+                            ? AppColors.accent(isDark)
+                            : (isDark
+                                  ? AppColors.borderSubtle
+                                  : AppColors.lightBorderActive),
+                      ),
+                      onSelected: (selected) {
+                        setState(() {
+                          _selectedClinicFilter = selected ? clinic.id : null;
+                        });
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
           ),
-        ],
+        ),
+      ],
     ];
 
     final tabBar = Align(
       alignment: Alignment.centerLeft,
       child: Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.inputSurface : AppColors.lightElevatedSurface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
-              width: 1,
-            ),
-          ),
-          child: TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            indicatorSize: TabBarIndicatorSize.tab,
-            labelPadding: EdgeInsets.zero,
-            dividerColor: Colors.transparent,
-            overlayColor: WidgetStateProperty.all(Colors.transparent),
-            splashFactory: NoSplash.splashFactory,
-            indicator: BoxDecoration(
-              color: isDark ? AppColors.cardSurface : Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: isDark
-                    ? AppColors.borderSubtle
-                    : AppColors.lightBorderActive,
-                width: 1,
-              ),
-              boxShadow: isDark
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 2,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-            ),
-            labelColor: isDark
-                ? AppColors.primaryEmerald
-                : AppColors.primaryEmeraldDark,
-            unselectedLabelColor: isDark
-                ? AppColors.textSecondary
-                : AppColors.lightTextSecondary,
-            labelStyle: const TextStyle(fontFamily: AppType.family,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-            unselectedLabelStyle: const TextStyle(fontFamily: AppType.family,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-            tabs: [
-              _AccountStatusTab(
-                icon: Icons.verified_user_outlined,
-                label: 'Active Accounts',
-                count: activeCount,
-              ),
-              _AccountStatusTab(
-                icon: Icons.person_off_outlined,
-                label: 'Inactive Accounts',
-                count: inactiveCount,
-              ),
-            ],
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: isDark
+              ? AppColors.inputSurface
+              : AppColors.lightElevatedSurface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+            width: 1,
           ),
         ),
+        child: TabBar(
+          controller: _tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          indicatorSize: TabBarIndicatorSize.tab,
+          labelPadding: EdgeInsets.zero,
+          dividerColor: Colors.transparent,
+          overlayColor: WidgetStateProperty.all(Colors.transparent),
+          splashFactory: NoSplash.splashFactory,
+          indicator: BoxDecoration(
+            color: isDark ? AppColors.cardSurface : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isDark
+                  ? AppColors.borderSubtle
+                  : AppColors.lightBorderActive,
+              width: 1,
+            ),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 2,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+          ),
+          labelColor: isDark
+              ? AppColors.primaryEmerald
+              : AppColors.primaryEmeraldDark,
+          unselectedLabelColor: isDark
+              ? AppColors.textSecondary
+              : AppColors.lightTextSecondary,
+          labelStyle: const TextStyle(
+            fontFamily: AppType.family,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontFamily: AppType.family,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          tabs: [
+            _AccountStatusTab(
+              icon: Icons.verified_user_outlined,
+              label: 'Active Accounts',
+              count: activeCount,
+            ),
+            _AccountStatusTab(
+              icon: Icons.person_off_outlined,
+              label: 'Inactive Accounts',
+              count: inactiveCount,
+            ),
+          ],
+        ),
+      ),
     );
 
     if (widget.scrollsAsPage) {
@@ -2274,7 +2282,9 @@ class _StaffAccountsTab extends StatelessWidget {
                 backgroundColor: AppColors.accent(
                   Theme.of(context).brightness == Brightness.dark,
                 ),
-                foregroundColor: Theme.of(context).brightness == Brightness.dark ? AppColors.textOnEmerald : Colors.white,
+                foregroundColor: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.textOnEmerald
+                    : Colors.white,
                 elevation: 0,
                 minimumSize: const Size(0, 38),
                 padding: const EdgeInsets.symmetric(horizontal: 14),

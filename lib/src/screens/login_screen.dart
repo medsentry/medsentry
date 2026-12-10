@@ -726,7 +726,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? AppColors.lightTextPrimary.withValues(alpha: 0.70)
+                              ? AppColors.lightTextPrimary.withValues(
+                                  alpha: 0.70,
+                                )
                               : Colors.black.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
@@ -797,7 +799,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             shape: const RoundedRectangleBorder(
               borderRadius: AppRadius.roundedMd,
             ),
-            textStyle: TextStyle(fontFamily: AppType.family,
+            textStyle: TextStyle(
+              fontFamily: AppType.family,
               fontSize: isMobile ? 13 : 14,
               fontWeight: FontWeight.w600,
             ),
@@ -969,7 +972,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       minimumSize: Size.zero,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      textStyle: const TextStyle(fontFamily: AppType.family, fontSize: 14, fontWeight: FontWeight.w600),
+      textStyle: const TextStyle(
+        fontFamily: AppType.family,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
     );
 
     Future<void> toggleRememberMe([bool? val]) async {
@@ -1351,7 +1358,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               shape: const RoundedRectangleBorder(
                 borderRadius: AppRadius.roundedMd,
               ),
-              textStyle: const TextStyle(fontFamily: AppType.family,
+              textStyle: const TextStyle(
+                fontFamily: AppType.family,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
@@ -1481,7 +1489,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         minimumSize: const Size.fromHeight(46),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.roundedMd),
         side: BorderSide(color: palette.border),
-        textStyle: const TextStyle(fontFamily: AppType.family, fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+          fontFamily: AppType.family,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
