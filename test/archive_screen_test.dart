@@ -33,6 +33,76 @@ class _FakeArchiveAuthRepository extends AuthRepository {
 }
 
 void main() {
+  test('archived account list matches admin account-management scope', () async {
+    final archivedAt = DateTime(2026, 11, 20, 10, 30);
+    final admin = User(
+      id: 'admin-1',
+      clinicId: 'rhu-01',
+      email: 'admin@example.com',
+      firstName: 'RHU',
+      lastName: 'Admin',
+      role: UserRole.admin,
+      isActive: true,
+      pinEnabled: false,
+    );
+    final accounts = [
+      User(
+        id: 'staff-archived',
+        clinicId: 'rhu-01',
+        email: 'staff@example.com',
+        firstName: 'Maria',
+        lastName: 'Santos',
+        role: UserRole.staff,
+        isActive: false,
+        pinEnabled: false,
+        archivedAt: archivedAt,
+      ),
+      User(
+        id: 'admin-archived',
+        clinicId: 'rhu-01',
+        email: 'other-admin@example.com',
+        firstName: 'Other',
+        lastName: 'Admin',
+        role: UserRole.admin,
+        isActive: false,
+        pinEnabled: false,
+        archivedAt: archivedAt,
+      ),
+      User(
+        id: 'other-clinic-staff',
+        clinicId: 'rhu-02',
+        email: 'other-staff@example.com',
+        firstName: 'Other',
+        lastName: 'Staff',
+        role: UserRole.staff,
+        isActive: false,
+        pinEnabled: false,
+        archivedAt: archivedAt,
+      ),
+      User(
+        id: 'inactive-not-archived',
+        clinicId: 'rhu-01',
+        email: 'inactive@example.com',
+        firstName: 'Inactive',
+        lastName: 'Staff',
+        role: UserRole.staff,
+        isActive: false,
+        pinEnabled: false,
+      ),
+    ];
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWith((ref) => admin),
+        usersProvider.overrideWith((ref) async => accounts),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final archived = await container.read(archivedUsersProvider.future);
+
+    expect(archived.map((user) => user.id), ['staff-archived']);
+  });
+
   testWidgets(
     'ArchiveScreen displays deleted accounts with Recover Account and Delete Permanently actions',
     (tester) async {

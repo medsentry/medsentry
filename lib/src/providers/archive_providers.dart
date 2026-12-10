@@ -11,8 +11,7 @@ final recordArchiveServiceProvider = Provider<RecordArchiveService>((ref) {
   );
 });
 
-/// Archived accounts the signed-in user may manage: every account for a
-/// Super Admin, their own RHU's (excluding Super Admins) for an Admin.
+/// Archived accounts the signed-in user may manage.
 final archivedUsersProvider = FutureProvider<List<User>>((ref) async {
   final actor = ref.watch(currentUserProvider);
   final users = await ref.watch(usersProvider.future);
@@ -20,7 +19,10 @@ final archivedUsersProvider = FutureProvider<List<User>>((ref) async {
     if (!u.isArchived) return false;
     if (actor == null) return false;
     if (actor.isSuperAdmin) return true;
-    return u.role != UserRole.superAdmin && u.clinicId == actor.clinicId;
+    return actor.isAdmin &&
+        u.role == UserRole.staff &&
+        actor.clinicId != null &&
+        u.clinicId == actor.clinicId;
   }).toList()..sort((a, b) => b.archivedAt!.compareTo(a.archivedAt!));
 });
 

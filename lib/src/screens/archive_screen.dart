@@ -300,9 +300,9 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
         if (users.isEmpty) {
           return const EmptyPanel(
             icon: Icons.manage_accounts_outlined,
-            message: 'No deleted or archived accounts',
+            message: 'No archived accounts',
             detail:
-                'Deleted or deactivated accounts appear here with options to recover or permanently delete them.',
+                'Accounts moved to Archive appear here. Recover one to reactivate it, or delete it permanently.',
           );
         }
         return RowsPanel(
