@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -98,6 +99,18 @@ Page<void> _noTransitionPage({
   return NoTransitionPage<void>(key: state.pageKey, child: child);
 }
 
+String appInitialLocationForUri(Uri uri, {required bool isWeb}) {
+  if (!isWeb) return '/login';
+
+  final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
+  if (path != '/reset-password') return '/login';
+
+  final recoveryUri = uri.replace(path: path);
+  return '${recoveryUri.path}'
+      '${recoveryUri.hasQuery ? '?${recoveryUri.query}' : ''}'
+      '${recoveryUri.hasFragment ? '#${recoveryUri.fragment}' : ''}';
+}
+
 // Router provider
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshListenable = _RouterRefreshListenable();
@@ -122,8 +135,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   });
   ref.onDispose(refreshListenable.dispose);
 
+  final initialLocation = appInitialLocationForUri(Uri.base, isWeb: kIsWeb);
+  final isPasswordRecoveryLocation = initialLocation.startsWith(
+    '/reset-password',
+  );
+
   final router = GoRouter(
-    initialLocation: '/login',
+    initialLocation: initialLocation,
+    overridePlatformDefaultLocation: isPasswordRecoveryLocation,
     refreshListenable: refreshListenable,
     redirect: (context, state) async {
       try {

@@ -129,6 +129,37 @@ void main() {
     NavigationMemory.debugReset();
   });
 
+  test('web password recovery startup preserves the callback URL', () {
+    final initialLocation = appInitialLocationForUri(
+      Uri.parse(
+        'https://www.medsentryrhu.com/reset-password?code=callback-code#type=recovery',
+      ),
+      isWeb: true,
+    );
+
+    expect(initialLocation, '/reset-password?code=callback-code#type=recovery');
+  });
+
+  test('web password recovery startup normalizes a trailing slash', () {
+    final initialLocation = appInitialLocationForUri(
+      Uri.parse(
+        'https://www.medsentryrhu.com/reset-password/?code=callback-code',
+      ),
+      isWeb: true,
+    );
+
+    expect(initialLocation, '/reset-password?code=callback-code');
+  });
+
+  test('web startup keeps the login route for other paths', () {
+    final initialLocation = appInitialLocationForUri(
+      Uri.parse('https://www.medsentryrhu.com/patients'),
+      isWeb: true,
+    );
+
+    expect(initialLocation, '/login');
+  });
+
   Future<void> mountRouter(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
@@ -297,6 +328,46 @@ void main() {
 
     expect(find.text('Reset your password'), findsOneWidget);
     expect(find.textContaining('invalid or expired'), findsOneWidget);
+  });
+
+  testWidgets('cold start on the password recovery route stays on that route', (
+    tester,
+  ) async {
+    authRepository.signedOut = true;
+    authRepository.recoverySession = true;
+    tester.binding.platformDispatcher.defaultRouteNameTestValue =
+        '/reset-password';
+    addTearDown(
+      () => tester.binding.platformDispatcher.defaultRouteNameTestValue = '/',
+    );
+
+    await mountRouter(tester);
+
+    expect(currentPath(), '/reset-password');
+    expect(
+      find.byKey(const ValueKey('password-reset-new-password')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('cold start accepts a trailing slash on the recovery route', (
+    tester,
+  ) async {
+    authRepository.signedOut = true;
+    authRepository.recoverySession = true;
+    tester.binding.platformDispatcher.defaultRouteNameTestValue =
+        '/reset-password/';
+    addTearDown(
+      () => tester.binding.platformDispatcher.defaultRouteNameTestValue = '/',
+    );
+
+    await mountRouter(tester);
+
+    expect(
+      find.byKey(const ValueKey('password-reset-new-password')),
+      findsOneWidget,
+    );
+    expect(currentPath(), isNot('/login'));
   });
 
   testWidgets('password recovery updates the password for a valid link', (
