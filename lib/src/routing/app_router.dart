@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/login_screen.dart';
+import '../screens/password_recovery_screen.dart';
 import '../screens/patient_detail_screen.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/patients_screen.dart';
@@ -126,6 +127,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshListenable,
     redirect: (context, state) async {
       try {
+        if (state.uri.path == '/reset-password') return null;
+
         var currentUser = ref.read(currentUserProvider);
         final isLoginRoute = state.uri.path == '/login';
 
@@ -256,6 +259,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'login',
         builder: (context, state) =>
             LoginScreen(locked: state.uri.queryParameters['locked'] == '1'),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        name: 'reset-password',
+        builder: (context, state) => const PasswordRecoveryScreen(),
       ),
       GoRoute(
         path: '/terms',

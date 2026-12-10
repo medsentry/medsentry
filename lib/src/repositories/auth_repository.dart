@@ -42,6 +42,33 @@ class AuthRepository {
   AuthRepository(this._db, this._auditService, {OtpGateway? otpGateway})
     : _otp = otpGateway ?? SupabaseOtpGateway();
 
+  bool get hasPasswordRecoverySession => _otp.hasSession;
+
+  Future<void> requestPasswordReset(
+    String email, {
+    required String redirectTo,
+  }) async {
+    _validateEmail(email);
+    await _otp.sendPasswordResetEmail(
+      email.trim().toLowerCase(),
+      redirectTo: redirectTo,
+    );
+  }
+
+  Future<void> completePasswordRecovery(String newPassword) async {
+    await _validatePassword(newPassword);
+    if (!_otp.hasSession) {
+      throw StateError('This password reset link is invalid or expired.');
+    }
+
+    final email = await _otp.updatePassword(newPassword);
+    if (email != null) {
+      final user = await _db.getUserByEmail(email.trim().toLowerCase());
+      if (user != null) await _db.clearUserPasswordHash(user.id);
+    }
+    await _otp.signOutLocal();
+  }
+
   String _hashPassword(String password) => PasswordCrypto.hash(password);
 
   bool _verifyPassword(String password, String storedHash) =>

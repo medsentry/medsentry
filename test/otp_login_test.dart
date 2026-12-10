@@ -16,8 +16,16 @@ class FakeOtpGateway implements OtpGateway {
   String validCode = '123456';
   bool offline = false;
   bool _session = false;
+  String? _activeEmail;
   final List<String> sentTo = [];
+  final List<({String email, String redirectTo})> passwordResetRequests = [];
+  String? updatedPassword;
   int signOutCount = 0;
+
+  void establishSessionForTesting(String email) {
+    _session = true;
+    _activeEmail = email;
+  }
 
   @override
   bool get hasSession => _session;
@@ -29,6 +37,7 @@ class FakeOtpGateway implements OtpGateway {
       throw const AuthException('Invalid login credentials');
     }
     _session = true;
+    _activeEmail = email;
     return 'auth-$email';
   }
 
@@ -36,9 +45,24 @@ class FakeOtpGateway implements OtpGateway {
   Future<void> sendOtp(String email) async => sentTo.add(email);
 
   @override
+  Future<void> sendPasswordResetEmail(
+    String email, {
+    required String redirectTo,
+  }) async {
+    passwordResetRequests.add((email: email, redirectTo: redirectTo));
+  }
+
+  @override
+  Future<String?> updatePassword(String newPassword) async {
+    updatedPassword = newPassword;
+    return _activeEmail;
+  }
+
+  @override
   Future<String> verifyOtp(String email, String code) async {
     if (code != validCode) throw const AuthException('Token has expired');
     _session = true;
+    _activeEmail = email;
     return 'auth-$email';
   }
 
@@ -112,6 +136,44 @@ void main() {
     expect(_user('a@x.com', UserRole.admin).requiresEmailOtp, isTrue);
     expect(_user('a@x.com', UserRole.superAdmin).requiresEmailOtp, isFalse);
   });
+
+  test(
+    'password recovery email is normalized and targets the reset route',
+    () async {
+      const redirectTo = 'https://www.medsentryrhu.com/reset-password';
+
+      await repo.requestPasswordReset(
+        '  Manager@Example.com ',
+        redirectTo: redirectTo,
+      );
+
+      expect(gateway.passwordResetRequests, [
+        (email: 'manager@example.com', redirectTo: redirectTo),
+      ]);
+    },
+  );
+
+  test('password recovery requires an active recovery session', () async {
+    await expectLater(
+      repo.completePasswordRecovery('Unique#ResetPass9'),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(gateway.updatedPassword, isNull);
+  });
+
+  test(
+    'password recovery updates the password and closes the recovery session',
+    () async {
+      gateway.establishSessionForTesting('boss@example.com');
+
+      await repo.completePasswordRecovery('Unique#ResetPass9');
+
+      expect(gateway.updatedPassword, 'Unique#ResetPass9');
+      expect(gateway.signOutCount, 1);
+      expect(gateway.hasSession, isFalse);
+    },
+  );
 
   test('staff password login sends a code and opens no session yet', () async {
     final result = await repo.beginLogin('Staff@Example.com ', 'Secret123!');

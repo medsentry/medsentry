@@ -29,6 +29,7 @@ class _TestAuthRepository extends AuthRepository {
   int pinAttempts = 0;
   int biometricAttempts = 0;
   int otpAttempts = 0;
+  final passwordResetRequests = <({String email, String redirectTo})>[];
 
   @override
   Future<void> ensureDefaultAccounts({bool force = false}) async {}
@@ -59,6 +60,14 @@ class _TestAuthRepository extends AuthRepository {
       );
     }
     return LoginSuccess(currentUser);
+  }
+
+  @override
+  Future<void> requestPasswordReset(
+    String email, {
+    required String redirectTo,
+  }) async {
+    passwordResetRequests.add((email: email, redirectTo: redirectTo));
   }
 
   @override
@@ -307,7 +316,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('MedSentry RHU'), findsOneWidget);
       expect(find.text('Welcome back'), findsOneWidget);
-      expect(find.text('Email Address'), findsOneWidget);
+      expect(find.text('Gmail Address'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
       expect(find.text('Remember Me'), findsOneWidget);
       expect(find.text('Sign in securely'), findsOneWidget);
@@ -318,6 +327,70 @@ void main() {
       );
       expect(loginCard.center.dx, closeTo(195, 1));
       expect(loginCard.top, greaterThan(0));
+    },
+  );
+
+  testWidgets('forgot password asks for an email to send a reset link', (
+    tester,
+  ) async {
+    await tester.pumpWidget(createSubject());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Forgot Password?'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('password-reset-email')), findsOneWidget);
+    expect(find.text('Send reset link'), findsOneWidget);
+  });
+
+  testWidgets(
+    'forgot password sends a recovery link without exposing account existence',
+    (tester) async {
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forgot Password?'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('password-reset-email')),
+        '  Manager@Example.com ',
+      );
+      await tester.tap(find.text('Send reset link'));
+      await tester.pumpAndSettle();
+
+      expect(authRepo.passwordResetRequests, hasLength(1));
+      expect(
+        authRepo.passwordResetRequests.single.email,
+        'manager@example.com',
+      );
+      expect(
+        authRepo.passwordResetRequests.single.redirectTo,
+        endsWith('/reset-password'),
+      );
+      expect(
+        find.text('If an account exists, a reset link has been sent.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'forgot password rejects an invalid email before requesting a link',
+    (tester) async {
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forgot Password?'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('password-reset-email')),
+        'not-an-email',
+      );
+      await tester.tap(find.text('Send reset link'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(authRepo.passwordResetRequests, isEmpty);
     },
   );
 

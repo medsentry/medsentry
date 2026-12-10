@@ -10,6 +10,16 @@ abstract class OtpGateway {
   /// Requests a one-time code be emailed. Never creates new users.
   Future<void> sendOtp(String email);
 
+  /// Sends a password recovery link to an existing account.
+  Future<void> sendPasswordResetEmail(
+    String email, {
+    required String redirectTo,
+  });
+
+  /// Updates the password for the currently authenticated user.
+  /// Returns the account email when Supabase returns it.
+  Future<String?> updatePassword(String newPassword);
+
   /// Verifies the emailed code and establishes a session.
   /// Returns the auth user id. Throws [AuthException] for a bad/expired code.
   Future<String> verifyOtp(String email, String code);
@@ -59,6 +69,24 @@ class SupabaseOtpGateway implements OtpGateway {
   }
 
   @override
+  Future<void> sendPasswordResetEmail(
+    String email, {
+    required String redirectTo,
+  }) {
+    return _client.auth
+        .resetPasswordForEmail(email, redirectTo: redirectTo)
+        .timeout(_timeout);
+  }
+
+  @override
+  Future<String?> updatePassword(String newPassword) async {
+    final response = await _client.auth
+        .updateUser(UserAttributes(password: newPassword))
+        .timeout(_timeout);
+    return response.user?.email;
+  }
+
+  @override
   Future<String> verifyOtp(String email, String code) async {
     final response = await _client.auth
         .verifyOTP(email: email, token: code, type: OtpType.email)
@@ -97,4 +125,3 @@ class SupabaseOtpGateway implements OtpGateway {
     }
   }
 }
-

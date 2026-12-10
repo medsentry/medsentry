@@ -19,9 +19,13 @@ enable_signup = false
 site_url = "https://www.medsentryrhu.com"
 additional_redirect_urls = [
   "https://www.medsentryrhu.com",
+  "https://www.medsentryrhu.com/reset-password",
   "https://medsentryrhu.com",
+  "https://medsentryrhu.com/reset-password",
   "http://localhost:*",
+  "http://localhost:*/reset-password",
   "http://127.0.0.1:*",
+  "http://127.0.0.1:*/reset-password",
 ]
 
 # Staff and RHU Admin verify every login with a 6-digit code sent by email.

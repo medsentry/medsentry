@@ -27,6 +27,8 @@ The migration creates a private `medsentry-medical-documents` Storage bucket and
 On a fresh project the initial migration creates one locked Super Admin
 (`superadmin@medsentry.invalid`, random password). Set its real email and
 password from the Supabase Dashboard (Authentication > Users) before use.
+Password recovery uses `/reset-password`; add that path for the production
+domains to Supabase Auth's Redirect URLs before sending recovery emails.
 
 Do not run legacy SQL seed scripts or add synthetic patient records to production.
 

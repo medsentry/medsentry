@@ -1566,27 +1566,133 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _showForgotPasswordDialog(BuildContext context) {
+    final emailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final formKey = GlobalKey<FormState>();
+    var isLoading = false;
+    var emailSent = false;
+    String? errorMessage;
+
     showDialog(
       context: context,
-      builder: (ctx) => AppFormDialog(
-        title: 'Password Assistance',
-        subtitle: 'Account Recovery',
-        icon: Icons.lock_reset_rounded,
-        maxWidth: 460,
-        content: const Text(
-          'To ensure patient data privacy under RA 10173 and DOH guidelines, '
-          'password resets must be processed through your clinic administrator. '
-          'Please contact your Rural Health Unit administrator to reset your credentials.',
-          style: TextStyle(height: 1.5),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AppFormDialog(
+          title: emailSent ? 'Check your email' : 'Reset your password',
+          subtitle: 'Account recovery',
+          icon: Icons.lock_reset_rounded,
+          maxWidth: 460,
+          isLoading: isLoading,
+          content: emailSent
+              ? const Text(
+                  'If an account exists, a reset link has been sent.',
+                  style: TextStyle(height: 1.5),
+                )
+              : Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Enter the email address linked to your account.',
+                        style: TextStyle(height: 1.5),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        key: const ValueKey('password-reset-email'),
+                        controller: emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.email],
+                        decoration: const InputDecoration(
+                          labelText: 'Gmail address',
+                          hintText: 'Enter your Gmail address',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
+                        validator: (value) {
+                          final email = value?.trim() ?? '';
+                          if (!RegExp(
+                            r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                          ).hasMatch(email)) {
+                            return 'Enter a valid email address.';
+                          }
+                          return null;
+                        },
+                      ),
+                      if (errorMessage != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          errorMessage!,
+                          style: TextStyle(
+                            color: Theme.of(dialogContext).colorScheme.error,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+          actions: emailSent
+              ? [
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Done'),
+                  ),
+                ]
+              : [
+                  TextButton(
+                    onPressed: isLoading
+                        ? null
+                        : () => Navigator.pop(dialogContext),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: isLoading
+                        ? null
+                        : () async {
+                            if (!formKey.currentState!.validate()) return;
+                            setDialogState(() {
+                              isLoading = true;
+                              errorMessage = null;
+                            });
+                            try {
+                              await ref
+                                  .read(authRepositoryProvider)
+                                  .requestPasswordReset(
+                                    emailController.text.trim().toLowerCase(),
+                                    redirectTo: Uri.base
+                                        .resolve('/reset-password')
+                                        .toString(),
+                                  );
+                              if (!dialogContext.mounted) return;
+                              setDialogState(() => emailSent = true);
+                            } catch (error) {
+                              debugPrint(
+                                'Password reset email request failed: $error',
+                              );
+                              if (!dialogContext.mounted) return;
+                              setDialogState(() {
+                                errorMessage =
+                                    'Could not send the reset link. Please try again.';
+                              });
+                            } finally {
+                              if (dialogContext.mounted) {
+                                setDialogState(() => isLoading = false);
+                              }
+                            }
+                          },
+                    child: isLoading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Send reset link'),
+                  ),
+                ],
         ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Understood'),
-          ),
-        ],
       ),
-    );
+    ).whenComplete(emailController.dispose);
   }
 }
 

@@ -38,7 +38,9 @@ class _RouteAuthRepository extends AuthRepository {
 
   final User restoredUser;
   bool signedOut = false;
+  bool recoverySession = false;
   int logoutCalls = 0;
+  String? updatedPassword;
 
   @override
   Future<User?> getCurrentUser() async => signedOut ? null : restoredUser;
@@ -47,6 +49,15 @@ class _RouteAuthRepository extends AuthRepository {
   Future<void> logout() async {
     signedOut = true;
     logoutCalls++;
+  }
+
+  @override
+  bool get hasPasswordRecoverySession => recoverySession;
+
+  @override
+  Future<void> completePasswordRecovery(String newPassword) async {
+    updatedPassword = newPassword;
+    recoverySession = false;
   }
 
   @override
@@ -271,5 +282,47 @@ void main() {
       find.byKey(const ValueKey('terms-acceptance-checkbox')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('password recovery route is available without a signed-in user', (
+    tester,
+  ) async {
+    termsService.accepted = true;
+    await mountRouter(tester);
+
+    authRepository.signedOut = true;
+    container!.read(currentUserProvider.notifier).state = null;
+    router!.go('/reset-password');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reset your password'), findsOneWidget);
+    expect(find.textContaining('invalid or expired'), findsOneWidget);
+  });
+
+  testWidgets('password recovery updates the password for a valid link', (
+    tester,
+  ) async {
+    termsService.accepted = true;
+    await mountRouter(tester);
+
+    authRepository.signedOut = true;
+    authRepository.recoverySession = true;
+    container!.read(currentUserProvider.notifier).state = null;
+    router!.go('/reset-password');
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('password-reset-new-password')),
+      'Unique#ResetPass9',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('password-reset-confirm-password')),
+      'Unique#ResetPass9',
+    );
+    await tester.tap(find.text('Update password'));
+    await tester.pumpAndSettle();
+
+    expect(authRepository.updatedPassword, 'Unique#ResetPass9');
+    expect(find.text('Password updated'), findsOneWidget);
   });
 }
