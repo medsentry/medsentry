@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/logo_utils.dart';
 
-class SystemLogo extends StatelessWidget {
+class SystemLogo extends StatefulWidget {
   final String dataUri;
   final double size;
   final double iconSize;
@@ -23,28 +23,73 @@ class SystemLogo extends StatelessWidget {
   });
 
   @override
+  State<SystemLogo> createState() => _SystemLogoState();
+}
+
+class _SystemLogoState extends State<SystemLogo> {
+  static final Map<String, Uint8List> _decodedCache = <String, Uint8List>{};
+
+  late String _source;
+  Uint8List? _imageBytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _source = widget.dataUri;
+    _imageBytes = _decodeImage(widget.dataUri);
+  }
+
+  @override
+  void didUpdateWidget(covariant SystemLogo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.dataUri != widget.dataUri) {
+      _source = widget.dataUri;
+      _imageBytes = _decodeImage(widget.dataUri);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final imageBytes = _decodeImage();
+    final imageBytes = _imageBytes;
     return Container(
-      width: size,
-      height: size,
+      width: widget.size,
+      height: widget.size,
       decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(borderRadius),
+        color: widget.backgroundColor,
+        borderRadius: BorderRadius.circular(widget.borderRadius),
       ),
       clipBehavior: Clip.antiAlias,
       child: imageBytes == null
-          ? Icon(Icons.local_hospital, color: iconColor, size: iconSize)
+          ? Icon(
+              Icons.local_hospital,
+              color: widget.iconColor,
+              size: widget.iconSize,
+            )
           : Image.memory(
               imageBytes,
+              key: ValueKey<String>(_source),
               fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) =>
-                  Icon(Icons.local_hospital, color: iconColor, size: iconSize),
+              filterQuality: FilterQuality.medium,
+              gaplessPlayback: true,
+              errorBuilder: (context, error, stackTrace) => Icon(
+                Icons.local_hospital,
+                color: widget.iconColor,
+                size: widget.iconSize,
+              ),
             ),
     );
   }
 
-  Uint8List? _decodeImage() {
-    return decodeLogoDataUri(dataUri);
+  Uint8List? _decodeImage(String dataUri) {
+    final cached = _decodedCache[dataUri];
+    if (cached != null) return cached;
+
+    final decoded = decodeLogoDataUri(dataUri);
+    if (decoded == null) {
+      _decodedCache.remove(dataUri);
+      return null;
+    }
+    _decodedCache[dataUri] = decoded;
+    return decoded;
   }
 }

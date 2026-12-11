@@ -11,6 +11,7 @@ Future<void> refreshPublicBranding(SimpleDatabase db) async {
       'medsentry_public_branding',
     );
     if (result is! Map) return;
+    if (!result.containsKey('logo_data_uri')) return;
     final logo = result['logo_data_uri'];
     await db.setPublicLogoDataUri(logo is String ? logo : '');
   } catch (error) {

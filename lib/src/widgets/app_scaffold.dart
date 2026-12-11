@@ -460,6 +460,8 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
     final spine = AppSpine.of(context);
     final settings =
         ref.watch(systemSettingsProvider).valueOrNull ?? const SystemSettings();
+    final brandLogo =
+        ref.watch(brandLogoDataUriProvider).valueOrNull ?? '';
 
     return Drawer(
       backgroundColor: spine.background,
@@ -478,7 +480,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
                   Row(
                     children: [
                       SystemLogo(
-                        dataUri: settings.logoDataUri,
+                        dataUri: brandLogo,
                         size: 40,
                         backgroundColor: spine.tab,
                         iconColor: spine.tabText,
@@ -590,7 +592,12 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Sidebar Top Brand Box
-          _buildSidebarBrand(context, isExpanded, settings),
+          _buildSidebarBrand(
+            context,
+            isExpanded,
+            settings,
+            ref.watch(brandLogoDataUriProvider).valueOrNull ?? '',
+          ),
 
           // Categorized Navigation Items List
           Expanded(
@@ -643,6 +650,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
     BuildContext context,
     bool isExpanded,
     SystemSettings settings,
+    String brandLogo,
   ) {
     final spine = AppSpine.of(context);
     return Padding(
@@ -675,7 +683,7 @@ class _AppScaffoldState extends ConsumerState<AppScaffold> {
                   ),
                   child: Center(
                     child: SystemLogo(
-                      dataUri: settings.logoDataUri,
+                      dataUri: brandLogo,
                       size: 26,
                       backgroundColor: Colors.transparent,
                       iconColor: spine.tabText,

@@ -41,7 +41,11 @@ class _MedSentryAppState extends ConsumerState<MedSentryApp> {
     super.initState();
     // Warm up the background synchronization service once at startup without rebuilding root
     ref.read(syncServiceProvider);
-    unawaited(refreshPublicBranding(ref.read(databaseProvider)));
+    unawaited(
+      refreshPublicBranding(ref.read(databaseProvider)).whenComplete(() {
+        ref.invalidate(brandLogoDataUriProvider);
+      }),
+    );
   }
 
   @override
