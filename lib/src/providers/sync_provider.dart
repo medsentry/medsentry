@@ -18,6 +18,7 @@ import '../models/clinic.dart';
 import '../services/app_notification.dart';
 import '../services/document_service.dart';
 import '../utils/push_notification/push_notification_service.dart';
+import '../utils/retry_timed_out_request.dart';
 import '../utils/single_flight.dart';
 import 'providers.dart';
 
@@ -1595,9 +1596,12 @@ class SyncService extends StateNotifier<SyncServiceState> {
       for (final column in orderColumns.skip(1)) {
         ordered = ordered.order(column, ascending: true);
       }
-      final page = await ordered
-          .range(offset, offset + pageSize - 1)
-          .timeout(const Duration(seconds: 15));
+      final page = await retryTimedOutRequest(
+        operation: () => ordered.range(offset, offset + pageSize - 1),
+        timeout: const Duration(seconds: 15),
+        description:
+            'Cloud sync read from "$table" page ${offset ~/ pageSize + 1}',
+      );
       rows.addAll(List<Map<String, dynamic>>.from(page));
       if (page.length < pageSize) return rows;
       offset += pageSize;
