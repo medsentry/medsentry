@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../providers/providers.dart';
+import '../services/app_notification.dart';
 import '../services/certificate_service.dart';
 import '../utils/file_exporter/file_exporter.dart';
 import '../widgets/app_form_dialog.dart';
@@ -185,7 +186,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '$archiveCount certificates issued',
+                      '$archiveCount active certificates',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -1104,7 +1105,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                 horizontal: 14,
                 vertical: 11,
               ),
-              hintText: 'Search archive by certificate ID, patient name, or purpose...',
+              hintText: 'Search issued records by certificate ID, patient name, or purpose...',
               hintStyle: TextStyle(
                 fontSize: 14,
                 color: isDark ? AppColors.textTertiary : AppColors.lightTextMuted,
@@ -1325,41 +1326,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                               if (canDelete) ...[
                                 const SizedBox(width: 4),
                                 IconButton(
-                                  tooltip: 'Delete Record',
+                                  tooltip: 'Move to Archive',
                                   visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                                   icon: const Icon(
-                                    Icons.delete_outline,
+                                    Icons.archive_outlined,
                                     size: 16,
-                                    color: AppColors.dangerRed,
+                                    color: AppColors.primaryEmerald,
                                   ),
-                                  onPressed: () async {
-                                    await ref
-                                        .read(databaseProvider)
-                                        .deleteIssuedCertificate(item.id);
-                                    await ref
-                                        .read(auditServiceProvider)
-                                        .logAction(
-                                          action: AuditAction.delete,
-                                          entityType:
-                                              AuditEntityTypes.certificate,
-                                          entityId: item.id,
-                                          details:
-                                              'Deleted issued certificate record ${item.id} for ${item.patientName}',
-                                        );
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Deleted certificate ${item.id}.',
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  },
+                                  onPressed: () =>
+                                      _archiveCertificate(context, item),
                                 ),
                               ],
                             ],
@@ -1520,6 +1497,39 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _archiveCertificate(
+    BuildContext context,
+    IssuedCertificate certificate,
+  ) async {
+    final userId = ref.read(currentUserProvider)?.id ?? 'system';
+    final archived = await AppConfirmDialog.show(
+      context,
+      title: 'Move Certificate to Archive',
+      message:
+          'Move the certificate for ${certificate.patientName} to Archive? It can be restored later.',
+      confirmLabel: 'Move to Archive',
+      cancelLabel: 'Cancel',
+      busyLabel: 'Archiving…',
+      doneLabel: 'Archived',
+      icon: Icons.archive_outlined,
+      type: ConfirmDialogType.warning,
+      action: () => ref.read(recordArchiveServiceProvider).setCertificateArchived(
+        certificate,
+        archived: true,
+        actorUserId: userId,
+      ),
+    );
+    if (!archived) return;
+
+    ref.invalidate(issuedCertificatesProvider);
+    ref.invalidate(archivedCertificatesProvider);
+    AppNotification.success(
+      title: 'Certificate archived',
+      message:
+          '${certificate.certificateType} for ${certificate.patientName} can be restored from Archive.',
     );
   }
 

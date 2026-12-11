@@ -1679,7 +1679,8 @@ class _PatientRegistrationDialogState
   }
 
   bool _isFormValid() {
-    return isValidPersonName(_firstNameController.text) &&
+    return (!_needsClinicChoice || _assignedClinicId != null) &&
+        isValidPersonName(_firstNameController.text) &&
         isValidPersonName(_lastNameController.text) &&
         _dateOfBirth != null &&
         _gender != null &&
@@ -2025,6 +2026,8 @@ class _PatientRegistrationDialogState
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const AppRequiredFieldsNotice(),
+          const SizedBox(height: 16),
           AppFormSection(
             title: 'Personal Demographics',
             subtitle:
@@ -2177,7 +2180,7 @@ class _PatientRegistrationDialogState
                 label: Text(
                   _dateOfBirth != null
                       ? '${_dateOfBirth!.day.toString().padLeft(2, '0')}/${_dateOfBirth!.month.toString().padLeft(2, '0')}/${_dateOfBirth!.year}'
-                      : 'Select date *',
+                      : 'Select date',
                   style: TextStyle(
                     color: _dateOfBirth != null
                         ? null
@@ -2376,10 +2379,12 @@ class _PatientRegistrationDialogState
         _buildFormField(
           label: 'ZIP Code',
           hint: 'Auto-filled by municipality',
+          required: true,
           controller: _zipCodeController,
           keyboardType: TextInputType.number,
           maxLength: 4,
           readOnly: true,
+          errorText: _requiredTextError(_zipCodeController, 'ZIP Code'),
           width: 120,
         ),
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../models/clinic.dart';
 import '../models/user.dart';
 import '../providers/providers.dart';
+import '../services/app_notification.dart';
 import '../widgets/app_form_dialog.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/layout/responsive_layout.dart';
@@ -55,11 +56,16 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
                 subtitle: clinicsAsync.maybeWhen(
                   data: (clinics) {
                     final allUsers = usersAsync.valueOrNull ?? <User>[];
-                    final activeCount = clinics.where((c) => c.isActive).length;
+                    final visibleClinics = clinics
+                        .where((clinic) => !clinic.isArchived)
+                        .toList();
+                    final activeCount = visibleClinics
+                        .where((clinic) => clinic.isActive)
+                        .length;
                     final totalAssignedStaff = allUsers
                         .where((u) => u.clinicId != null)
                         .length;
-                    return '${clinics.length} total facilities · $activeCount active · $totalAssignedStaff assigned personnel';
+                    return '${visibleClinics.length} total facilities · $activeCount active · $totalAssignedStaff assigned personnel';
                   },
                   orElse: () =>
                       'Platform-level management of municipality health facilities, operational scopes, and personnel assignments.',
@@ -96,7 +102,12 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
                 skipLoadingOnReload: true,
                 data: (clinics) {
                   final allUsers = usersAsync.valueOrNull ?? <User>[];
-                  final activeCount = clinics.where((c) => c.isActive).length;
+                  final visibleClinics = clinics
+                      .where((clinic) => !clinic.isArchived)
+                      .toList();
+                  final activeCount = visibleClinics
+                      .where((clinic) => clinic.isActive)
+                      .length;
                   final totalAssignedStaff = allUsers
                       .where((User u) => u.clinicId != null)
                       .length;
@@ -106,7 +117,7 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
                       final card1 = _buildKpiCard(
                         context,
                         title: 'Total RHU Units',
-                        value: '${clinics.length}',
+                        value: '${visibleClinics.length}',
                         icon: Icons.domain_outlined,
                         color: colorScheme.primary,
                       );
@@ -333,6 +344,7 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
                 skipLoadingOnReload: true,
                 data: (clinics) {
                   var filtered = clinics.where((c) {
+                    if (c.isArchived) return false;
                     if (_statusFilter == 'active' && !c.isActive) return false;
                     if (_statusFilter == 'inactive' && c.isActive) return false;
                     if (_searchQuery.isNotEmpty) {
@@ -753,13 +765,12 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     icon: Icon(
-                      Icons.delete_outline,
+                      Icons.archive_outlined,
                       size: 17,
-                      color: context.semanticColors.critical,
+                      color: AppColors.accent(isDark),
                     ),
-                    tooltip: 'Delete Facility',
-                    onPressed: () =>
-                        _confirmDeleteClinic(context, clinic, assignedStaff),
+                    tooltip: 'Move to Archive',
+                    onPressed: () => _confirmArchiveClinic(context, clinic),
                   ),
                 ],
               ),
@@ -770,205 +781,43 @@ class _RhuManagementScreenState extends ConsumerState<RhuManagementScreen> {
     );
   }
 
-  Future<void> _confirmDeleteClinic(
+  Future<void> _confirmArchiveClinic(
     BuildContext context,
     Clinic clinic,
-    List<User> assignedStaff,
   ) async {
-    await _showDeleteClinicConfirmDialog(context, ref, clinic, assignedStaff);
+    await _showArchiveClinicConfirmDialog(context, ref, clinic);
   }
 
-  static Future<bool> _showDeleteClinicConfirmDialog(
+  static Future<bool> _showArchiveClinicConfirmDialog(
     BuildContext context,
     WidgetRef ref,
     Clinic clinic,
-    List<User> assignedStaff,
   ) async {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final codeController = TextEditingController();
-    var isDeleting = false;
+    final actorId = ref.read(currentUserProvider)?.id ?? 'system';
+    final archived = await AppConfirmDialog.show(
+      context,
+      title: 'Move RHU to Archive',
+      message:
+          'Move ${clinic.name} (${clinic.code}) to Archive? Assigned personnel and related records will be kept, and this RHU can be restored later.',
+      confirmLabel: 'Move to Archive',
+      cancelLabel: 'Cancel',
+      busyLabel: 'Archiving…',
+      doneLabel: 'Archived',
+      icon: Icons.archive_outlined,
+      type: ConfirmDialogType.warning,
+      action: () => ref
+          .read(clinicRepositoryProvider)
+          .setClinicArchived(clinic.id, archived: true, actorUserId: actorId),
+    );
+    if (!archived) return false;
 
-    try {
-      final result = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (context, setDialogState) {
-              final enteredCode = codeController.text.trim().toUpperCase();
-              final isCodeMatched = enteredCode == clinic.code.toUpperCase();
-
-              return AppFormDialog(
-                title: 'Delete Rural Health Unit',
-                subtitle: 'Confirm facility deletion',
-                icon: Icons.warning_amber_rounded,
-                maxWidth: 480,
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    RichText(
-                      text: TextSpan(
-                        style: theme.textTheme.bodyMedium,
-                        children: [
-                          const TextSpan(
-                            text:
-                                'Are you sure you want to permanently delete ',
-                          ),
-                          TextSpan(
-                            text: clinic.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          TextSpan(
-                            text:
-                                ' (${clinic.code})? This will remove the facility from the provincial system.',
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (assignedStaff.isNotEmpty) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: context.semanticColors.warningBg,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: context.semanticColors.warning.withValues(
-                              alpha: 0.3,
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              size: 18,
-                              color: context.semanticColors.warning,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '${assignedStaff.length} staff member(s) are currently assigned to this facility. Deleting will unassign these staff members.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: context.semanticColors.warning,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    Text(
-                      'To confirm deletion, please type the facility code "${clinic.code}":',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.75),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: codeController,
-                      autofocus: true,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        hintText: clinic.code,
-                        prefixIcon: const Icon(Icons.shield_outlined, size: 20),
-                        border: const OutlineInputBorder(),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                      ),
-                      onChanged: (_) => setDialogState(() {}),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: isDeleting
-                        ? null
-                        : () => Navigator.pop(dialogContext, false),
-                    child: const Text('Cancel'),
-                  ),
-                  FilledButton.icon(
-                    onPressed: (!isCodeMatched || isDeleting)
-                        ? null
-                        : () async {
-                            setDialogState(() => isDeleting = true);
-                            final currentUserId = ref
-                                .read(currentUserProvider)
-                                ?.id;
-
-                            try {
-                              await ref
-                                  .read(clinicRepositoryProvider)
-                                  .deleteClinic(
-                                    clinic.id,
-                                    actorUserId: currentUserId,
-                                  );
-
-                              ref.invalidate(clinicsProvider);
-                              ref.invalidate(usersProvider);
-
-                              if (dialogContext.mounted) {
-                                Navigator.pop(dialogContext, true);
-                              }
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Facility "${clinic.name}" deleted successfully',
-                                    ),
-                                  ),
-                                );
-                              }
-                            } catch (e) {
-                              setDialogState(() => isDeleting = false);
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    backgroundColor:
-                                        context.semanticColors.critical,
-                                    content: Text(
-                                      'Error deleting facility: $e',
-                                    ),
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: context.semanticColors.critical,
-                      foregroundColor: Colors.white,
-                    ),
-                    icon: isDeleting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation(Colors.white),
-                            ),
-                          )
-                        : const Icon(Icons.delete_forever, size: 18),
-                    label: Text(isDeleting ? 'Deleting...' : 'Delete Facility'),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      );
-      return result ?? false;
-    } finally {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        codeController.dispose();
-      });
-    }
+    ref.invalidate(clinicsProvider);
+    ref.invalidate(archivedClinicsProvider);
+    AppNotification.success(
+      title: 'RHU archived',
+      message: '${clinic.name} is available in Archive & Recovery.',
+    );
+    return true;
   }
 
   Future<void> _toggleClinicStatus(Clinic clinic) async {
@@ -1107,6 +956,10 @@ class _ClinicFormModalState extends ConsumerState<_ClinicFormModal> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (existing == null) ...[
+                const AppRequiredFieldsNotice(),
+                const SizedBox(height: 16),
+              ],
               AppFormSection(
                 title: 'Facility Identification',
                 subtitle:
@@ -1261,25 +1114,18 @@ class _ClinicFormModalState extends ConsumerState<_ClinicFormModal> {
         actions: [
           if (existing != null) ...[
             AppDialogAction(
-              label: 'Delete Facility',
-              isDestructive: true,
-              icon: Icons.delete_outline,
+              label: 'Move to Archive',
+              icon: Icons.archive_outlined,
               onPressed: _isSaving
                   ? null
                   : () async {
-                      final allUsers =
-                          ref.read(usersProvider).valueOrNull ?? [];
-                      final assigned = allUsers
-                          .where((u) => u.clinicId == existing.id)
-                          .toList();
-                      final deleted =
-                          await _RhuManagementScreenState._showDeleteClinicConfirmDialog(
+                      final archived =
+                          await _RhuManagementScreenState._showArchiveClinicConfirmDialog(
                             context,
                             ref,
                             existing,
-                            assigned,
                           );
-                      if (deleted && context.mounted) {
+                      if (archived && context.mounted) {
                         Navigator.pop(context);
                       }
                     },

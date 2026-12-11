@@ -273,35 +273,27 @@ class ClinicRepository {
 
   Future<void> deleteClinic(String id, {String? actorUserId}) async {
     final existing = await getClinicById(id);
+    if (existing == null) throw ArgumentError('RHU not found');
 
     final client = _supabase;
-    if (client != null && client.auth.currentSession != null) {
-      try {
-        await client.from('clinics').delete().eq('id', id);
-      } catch (e) {
-        debugPrint(
-          'ClinicRepository: remote clinic hard-delete restricted (archiving instead): $e',
-        );
-        try {
-          await client
-              .from('clinics')
-              .update({
-                'status': 'inactive',
-                'updated_at': DateTime.now().toIso8601String(),
-              })
-              .eq('id', id);
-        } catch (softErr) {
-          debugPrint(
-            'ClinicRepository: remote soft-deactivate notice: $softErr',
-          );
-        }
-      }
+    if (client == null || client.auth.currentSession == null) {
+      throw StateError('Connect to the internet to permanently delete an RHU.');
     }
 
-    // Always delete locally and unassign users in simple_database
+    final deletedRows = await client
+        .from('clinics')
+        .delete()
+        .eq('id', id)
+        .select('id');
+    if (deletedRows.isEmpty) {
+      throw StateError(
+        'The RHU was not deleted. Check your connection and permissions, then try again.',
+      );
+    }
+
     await _db.deleteClinic(id);
 
-    if (actorUserId != null && existing != null) {
+    if (actorUserId != null) {
       await _auditService.logAction(
         userId: actorUserId,
         action: AuditAction.delete,

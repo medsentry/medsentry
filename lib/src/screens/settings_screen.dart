@@ -3108,6 +3108,10 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (!_isEdit) ...[
+                const AppRequiredFieldsNotice(),
+                const SizedBox(height: 16),
+              ],
               AppFormSection(
                 title: 'Profile Information',
                 subtitle:

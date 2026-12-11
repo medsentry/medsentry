@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
-import '../widgets/action_feedback.dart';
 import '../services/app_notification.dart';
 import '../providers/providers.dart';
 import '../services/document_service.dart';
@@ -193,6 +192,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   void _invalidateDocuments(String patientId) {
     ref.invalidate(documentsProvider);
     ref.invalidate(patientDocumentsProvider(patientId));
+    ref.invalidate(archivedDocumentsProvider);
   }
 
   Future<void> _showUploadDialog(BuildContext context) async {
@@ -947,18 +947,18 @@ class _DocumentCard extends ConsumerWidget {
                         ),
                       if (canManage)
                         PopupMenuItem(
-                          value: 'delete',
+                          value: 'archive',
                           child: ListTile(
                             leading: Icon(
-                              Icons.delete_outline,
+                              Icons.archive_outlined,
                               size: 18,
-                              color: Theme.of(context).colorScheme.error,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                             title: Text(
-                              'Delete',
+                              'Move to Archive',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Theme.of(context).colorScheme.error,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             contentPadding: EdgeInsets.zero,
@@ -1161,8 +1161,8 @@ class _DocumentCard extends ConsumerWidget {
         await _openDocument(context);
       case 'edit':
         await _editDocument(context, ref);
-      case 'delete':
-        await _deleteDocument(context, ref);
+      case 'archive':
+        await _archiveDocument(context, ref);
     }
   }
 
@@ -1192,56 +1192,32 @@ class _DocumentCard extends ConsumerWidget {
     }
   }
 
-  Future<void> _deleteDocument(BuildContext context, WidgetRef ref) async {
-    String? cleanupError;
-    // The dialog runs the delete, so it cannot be started twice and a
-    // failure is shown in the dialog where it can be retried.
-    final deleted = await AppConfirmDialog.show(
+  Future<void> _archiveDocument(BuildContext context, WidgetRef ref) async {
+    final userId = ref.read(currentUserProvider)?.id ?? 'system';
+    final archiveService = ref.read(recordArchiveServiceProvider);
+    final archived = await AppConfirmDialog.show(
       context,
-      title: 'Delete Document',
+      title: 'Move Document to Archive',
       message:
-          'Are you sure you want to delete "${document.title}"? This cannot be undone.',
-      confirmLabel: 'Delete Document',
-      busyLabel: 'Deleting…',
-      doneLabel: 'Deleted',
+          'Move "${document.title}" to Archive? Its file will be kept and the document can be restored later.',
+      confirmLabel: 'Move to Archive',
+      busyLabel: 'Archiving…',
+      doneLabel: 'Archived',
       cancelLabel: 'Cancel',
-      isDestructive: true,
-      icon: Icons.delete_outline_rounded,
-      type: ConfirmDialogType.danger,
-      action: () async {
-        await ref.read(databaseProvider).deleteDocument(document.id);
-        await ref
-            .read(auditServiceProvider)
-            .logAction(
-              action: AuditAction.delete,
-              entityType: AuditEntityTypes.document,
-              entityId: document.id,
-              patientId: document.patientId,
-              details: 'Deleted document "${document.title}"',
-            );
-        try {
-          await DocumentService.deleteDocument(document.filePath);
-        } catch (e) {
-          cleanupError = describeActionError(e);
-        }
-      },
+      icon: Icons.archive_outlined,
+      type: ConfirmDialogType.warning,
+      action: () => archiveService.setDocumentArchived(
+        document,
+        archived: true,
+        actorUserId: userId,
+      ),
     );
-    if (!deleted) return;
+    if (!archived) return;
 
-    // A toast, not a snackbar on this card: refreshing removes the card,
-    // which left the old confirmation with nowhere to show.
-    if (cleanupError == null) {
-      AppNotification.success(
-        title: 'Document deleted',
-        message: '"${document.title}" was removed.',
-      );
-    } else {
-      AppNotification.warning(
-        title: 'Document deleted',
-        message:
-            'The record was removed, but its stored file could not be: $cleanupError',
-      );
-    }
+    AppNotification.success(
+      title: 'Document archived',
+      message: '"${document.title}" can be restored from Archive.',
+    );
     onChanged(document.patientId);
   }
 }
