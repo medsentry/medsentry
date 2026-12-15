@@ -57,4 +57,31 @@ void main() {
 
     expect(ascii.decode(pdf.sublist(0, 5)), '%PDF-');
   });
+
+  test('medical certificate PDF renders the reference-style fields', () async {
+    final pdf = await CertificateService().generateCertificate(
+      type: CertificateType.medicalCertificate,
+      patient: Patient(
+        id: 'P-2',
+        firstName: 'Ana',
+        lastName: 'Santos',
+        gender: 'Female',
+        civilStatus: 'Single',
+        barangay: 'Barangay One',
+        city: 'Madrid',
+        province: 'Surigao del Sur',
+        lastVisitDate: DateTime(2026, 9, 21),
+      ),
+      settings: settings,
+      purpose: 'Medical assistance',
+      findings: 'Clinical findings for layout test.',
+      recommendations: 'Follow up as needed.',
+      issuedBy: 'Attending Health Officer',
+      issuedByTitle: 'Health Officer',
+      certificateNumber: 'CERT-2026-TEST01',
+      issuedAt: DateTime(2026, 9, 28),
+    );
+
+    expect(ascii.decode(pdf.sublist(0, 5)), '%PDF-');
+  });
 }

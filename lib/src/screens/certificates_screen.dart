@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -113,12 +115,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
           return ScrollingTabLayout(
             header: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: isDark ? AppColors.cardSurface : Colors.white,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorder,
                   ),
                 ),
                 child: Row(
@@ -136,7 +143,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Official Certificates & Medical Clearances',
+                            'Medical Certificates & Clearances',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -148,7 +155,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Generate DOH-compliant medical certificates, return-to-work clearances, and patient summaries',
+                            'Create draft medical certificates, return-to-work clearances, and patient summaries',
                             style: TextStyle(
                               fontSize: 13,
                               color: isDark
@@ -164,12 +171,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               ),
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: isDark ? AppColors.cardSurface : Colors.white,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorder,
                   ),
                 ),
                 // Wraps onto a second line on phones instead of overflowing.
@@ -220,36 +232,40 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               const SizedBox(height: 12),
             ],
             tabBar: TabBar(
-                controller: _tabController,
-                isScrollable: true,
-                labelColor: isDark ? AppColors.primaryEmerald : AppColors.primaryEmeraldDark,
-                unselectedLabelColor: isDark
-                    ? AppColors.textSecondary
-                    : AppColors.lightTextSecondary,
-                indicatorColor: isDark ? AppColors.primaryEmerald : AppColors.primaryEmeraldDark,
-                indicatorWeight: 2,
-                // Shorter labels on phones so both tabs fit on screen.
-                tabs: [
-                  Tab(
-                    icon: const Icon(Icons.edit_document, size: 16),
-                    child: Text(
-                      ResponsiveLayout.isMobile(context)
-                          ? 'Issue certificate'
-                          : 'Issue Certificate & Live Preview',
-                      style: const TextStyle(fontSize: 14),
-                    ),
+              controller: _tabController,
+              isScrollable: true,
+              labelColor: isDark
+                  ? AppColors.primaryEmerald
+                  : AppColors.primaryEmeraldDark,
+              unselectedLabelColor: isDark
+                  ? AppColors.textSecondary
+                  : AppColors.lightTextSecondary,
+              indicatorColor: isDark
+                  ? AppColors.primaryEmerald
+                  : AppColors.primaryEmeraldDark,
+              indicatorWeight: 2,
+              // Shorter labels on phones so both tabs fit on screen.
+              tabs: [
+                Tab(
+                  icon: const Icon(Icons.edit_document, size: 16),
+                  child: Text(
+                    ResponsiveLayout.isMobile(context)
+                        ? 'Issue certificate'
+                        : 'Issue Certificate & Live Preview',
+                    style: const TextStyle(fontSize: 14),
                   ),
-                  Tab(
-                    icon: const Icon(Icons.history_edu, size: 16),
-                    child: Text(
-                      ResponsiveLayout.isMobile(context)
-                          ? 'Registry ($archiveCount)'
-                          : 'Issued Registry ($archiveCount)',
-                      style: const TextStyle(fontSize: 14),
-                    ),
+                ),
+                Tab(
+                  icon: const Icon(Icons.history_edu, size: 16),
+                  child: Text(
+                    ResponsiveLayout.isMobile(context)
+                        ? 'Registry ($archiveCount)'
+                        : 'Issued Registry ($archiveCount)',
+                    style: const TextStyle(fontSize: 14),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
             tabView: tabView,
           );
         },
@@ -318,7 +334,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               Icon(
                 Icons.assignment_outlined,
                 size: 18,
-                color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.textSecondary
+                    : AppColors.lightTextSecondary,
               ),
               const SizedBox(width: 8),
               Text(
@@ -326,7 +344,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
+                  color: isDark
+                      ? AppColors.textPrimary
+                      : AppColors.lightTextPrimary,
                 ),
               ),
             ],
@@ -339,7 +359,10 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                label: Text(type.displayName, style: const TextStyle(fontSize: 13)),
+                label: Text(
+                  type.displayName,
+                  style: const TextStyle(fontSize: 13),
+                ),
                 selected: _selectedType == type,
                 onSelected: (_) => setState(() => _selectedType = type),
               );
@@ -368,7 +391,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                       Icon(
                         Icons.bolt,
                         size: 15,
-                        color: isDark ? AppColors.pending : const Color(0xFFD97706),
+                        color: isDark
+                            ? AppColors.pending
+                            : const Color(0xFFD97706),
                       ),
                       const SizedBox(width: 6),
                       Flexible(
@@ -378,7 +403,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
-                            color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
+                            color: isDark
+                                ? AppColors.textPrimary
+                                : AppColors.lightTextPrimary,
                           ),
                         ),
                       ),
@@ -405,9 +432,18 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                     children: [
                       ActionChip(
                         avatar: const Icon(Icons.work_outline, size: 14),
-                        label: const Text('Fit to Work', style: TextStyle(fontSize: 13)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        side: BorderSide(color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive),
+                        label: const Text(
+                          'Fit to Work',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        side: BorderSide(
+                          color: isDark
+                              ? AppColors.borderSubtle
+                              : AppColors.lightBorderActive,
+                        ),
                         onPressed: () => _applyPreset(
                           purpose: 'Employment & Return-to-Work Clearance',
                           findings:
@@ -418,9 +454,18 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                       ),
                       ActionChip(
                         avatar: const Icon(Icons.school_outlined, size: 14),
-                        label: const Text('School / P.E.', style: TextStyle(fontSize: 13)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        side: BorderSide(color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive),
+                        label: const Text(
+                          'School / P.E.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        side: BorderSide(
+                          color: isDark
+                              ? AppColors.borderSubtle
+                              : AppColors.lightBorderActive,
+                        ),
                         onPressed: () => _applyPreset(
                           purpose: 'School Readmission & P.E. Clearance',
                           findings:
@@ -431,9 +476,18 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                       ),
                       ActionChip(
                         avatar: const Icon(Icons.bed_outlined, size: 14),
-                        label: const Text('Bed Rest (3 Days)', style: TextStyle(fontSize: 13)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        side: BorderSide(color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive),
+                        label: const Text(
+                          'Bed Rest (3 Days)',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        side: BorderSide(
+                          color: isDark
+                              ? AppColors.borderSubtle
+                              : AppColors.lightBorderActive,
+                        ),
                         onPressed: () => _applyPreset(
                           purpose: 'Medical Excusal / Sick Leave',
                           findings:
@@ -444,12 +498,25 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                         ),
                       ),
                       ActionChip(
-                        avatar: const Icon(Icons.local_hospital_outlined, size: 14),
-                        label: const Text('Referral Slip', style: TextStyle(fontSize: 13)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        side: BorderSide(color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive),
+                        avatar: const Icon(
+                          Icons.local_hospital_outlined,
+                          size: 14,
+                        ),
+                        label: const Text(
+                          'Referral Slip',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        side: BorderSide(
+                          color: isDark
+                              ? AppColors.borderSubtle
+                              : AppColors.lightBorderActive,
+                        ),
                         onPressed: () => _applyPreset(
-                          purpose: 'Tertiary Level Evaluation & Diagnostic Work-up',
+                          purpose:
+                              'Tertiary Level Evaluation & Diagnostic Work-up',
                           findings:
                               'Clinical findings warrant advanced diagnostic work-up and specialized medical management unavailable at the primary RHU tier.',
                           recommendations:
@@ -468,7 +535,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.textPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -486,10 +555,14 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.inputSurface : AppColors.lightElevatedSurface,
+                  color: isDark
+                      ? AppColors.inputSurface
+                      : AppColors.lightElevatedSurface,
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorder,
                   ),
                 ),
                 alignment: Alignment.center,
@@ -498,7 +571,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
+                    color: isDark
+                        ? AppColors.textPrimary
+                        : AppColors.lightTextPrimary,
                   ),
                 ),
               ),
@@ -528,10 +603,14 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.inputSurface : AppColors.lightAppBackground,
+                color: isDark
+                    ? AppColors.inputSurface
+                    : AppColors.lightAppBackground,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                  color: isDark
+                      ? AppColors.borderSubtle
+                      : AppColors.lightBorderActive,
                 ),
               ),
               child: Row(
@@ -539,7 +618,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                   Icon(
                     Icons.person_outline,
                     size: 15,
-                    color: isDark ? AppColors.primaryEmerald : AppColors.primaryEmeraldDark,
+                    color: isDark
+                        ? AppColors.primaryEmerald
+                        : AppColors.primaryEmeraldDark,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -549,7 +630,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                         fontFeatures: const [FontFeature.tabularFigures()],
-                        color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
+                        color: isDark
+                            ? AppColors.textPrimary
+                            : AppColors.lightTextPrimary,
                       ),
                     ),
                   ),
@@ -571,13 +654,20 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               controller: _purposeController,
               decoration: InputDecoration(
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 labelText: 'Purpose *',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorderActive,
                   ),
                 ),
                 hintText:
@@ -590,18 +680,28 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               controller: _findingsController,
               decoration: InputDecoration(
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 labelText: 'Clinical Findings & Examination Observations *',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorderActive,
                   ),
                 ),
                 hintText:
                     'e.g. Afebrile, BP 120/80 mmHg, clear breath sounds...',
-                prefixIcon: const Icon(Icons.medical_services_outlined, size: 16),
+                prefixIcon: const Icon(
+                  Icons.medical_services_outlined,
+                  size: 16,
+                ),
               ),
               maxLines: 3,
             ),
@@ -610,13 +710,20 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               controller: _recommendationsController,
               decoration: InputDecoration(
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 labelText: 'Medical Recommendations & Plan *',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorderActive,
                   ),
                 ),
                 hintText:
@@ -630,13 +737,20 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               controller: _restDaysController,
               decoration: InputDecoration(
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 labelText: 'Recommended Rest Days (optional)',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorderActive,
                   ),
                 ),
                 hintText: 'e.g. 3',
@@ -655,9 +769,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                   backgroundColor: AppColors.accent(
                     Theme.of(context).brightness == Brightness.dark,
                   ),
-                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? AppColors.textOnEmerald : Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  foregroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.textOnEmerald
+                      : Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
                 onPressed: _isGenerating || selectedPatient == null
                     ? null
@@ -671,20 +793,33 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Icon(Icons.print_outlined, size: 16),
                 label: Text(
                   _isGenerating ? 'Generating...' : 'Generate & Print',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   side: BorderSide(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorderActive,
                   ),
                 ),
                 onPressed: _isGenerating || selectedPatient == null
@@ -697,7 +832,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                       ),
                 icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
                 label: const Text(
-                  'Export Official PDF',
+                  'Export Draft PDF',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                 ),
               ),
@@ -749,6 +884,19 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
     final signatoryRole = user?.roleDisplayName ?? 'Health Officer';
     final licenseNo = user?.licenseNumber?.trim();
 
+    if (_selectedType == CertificateType.medicalCertificate) {
+      return _buildMedicalCertificatePreview(
+        isDark: isDark,
+        settings: settings,
+        clinicName: clinicName,
+        clinicAddress: clinicAddress,
+        selectedPatient: selectedPatient,
+        signatoryName: signatoryName,
+        signatoryRole: signatoryRole,
+        licenseNumber: licenseNo,
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -766,7 +914,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               Icon(
                 Icons.preview_outlined,
                 size: 16,
-                color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.textSecondary
+                    : AppColors.lightTextSecondary,
               ),
               const SizedBox(width: 8),
               Text(
@@ -775,7 +925,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                   fontWeight: FontWeight.w700,
                   fontSize: 11,
                   letterSpacing: 0.8,
-                  color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+                  color: isDark
+                      ? AppColors.textSecondary
+                      : AppColors.lightTextSecondary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -784,25 +936,34 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               Flexible(
                 flex: 4,
                 child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.inputSurface : AppColors.lightElevatedSurface,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(
-                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.inputSurface
+                        : AppColors.lightElevatedSurface,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: isDark
+                          ? AppColors.borderSubtle
+                          : AppColors.lightBorderActive,
+                    ),
+                  ),
+                  child: Text(
+                    'A4 Standard • $clinicName',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: isDark
+                          ? AppColors.textSecondary
+                          : AppColors.lightTextSecondary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
-                child: Text(
-                  'A4 Standard • $clinicName',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
               ),
             ],
           ),
@@ -813,7 +974,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               color: isDark ? AppColors.modalSurface : Colors.white,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: isDark ? AppColors.borderActive : AppColors.lightBorderActive,
+                color: isDark
+                    ? AppColors.borderActive
+                    : AppColors.lightBorderActive,
                 width: 1,
               ),
             ),
@@ -1023,7 +1186,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                           : AppColors.lightAppBackground,
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(
-                        color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+                        color: isDark
+                            ? AppColors.borderSubtle
+                            : AppColors.lightBorder,
                       ),
                     ),
                     child: Row(
@@ -1031,12 +1196,14 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                         Icon(
                           Icons.verified_user_outlined,
                           size: 13,
-                          color: isDark ? AppColors.primaryEmerald : AppColors.primaryEmeraldDark,
+                          color: isDark
+                              ? AppColors.primaryEmerald
+                              : AppColors.primaryEmeraldDark,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Official $clinicName Record • RA 10173 Compliant • Valid without physical seal if digitally authenticated.',
+                            'Preview only • Authentication and authorization are not verified here.',
                             style: TextStyle(
                               fontSize: 9,
                               color: isDark
@@ -1054,6 +1221,448 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMedicalCertificatePreview({
+    required bool isDark,
+    required SystemSettings? settings,
+    required String clinicName,
+    required String clinicAddress,
+    required Patient? selectedPatient,
+    required String signatoryName,
+    required String signatoryRole,
+    required String? licenseNumber,
+  }) {
+    final province = settings?.province ?? '';
+    final municipality = settings?.municipality ?? '';
+    final clinicContact = settings?.clinicContact ?? '';
+    final issuedAt = DateTime.now();
+    final examDate = selectedPatient?.lastVisitDate;
+    final address = selectedPatient?.address?.trim().isNotEmpty == true
+        ? selectedPatient!.address!.trim()
+        : [
+            selectedPatient?.barangay,
+            selectedPatient?.city,
+            selectedPatient?.province,
+          ].where((part) => part?.trim().isNotEmpty == true).join(', ');
+    final paperText = const Color(0xFF202020);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardSurface : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.preview_outlined,
+                size: 16,
+                color: isDark
+                    ? AppColors.textSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'LIVE DOCUMENT PREVIEW',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                  letterSpacing: 0.8,
+                  color: isDark
+                      ? AppColors.textSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          AspectRatio(
+            aspectRatio: 210 / 297,
+            child: Container(
+              color: Colors.white,
+              foregroundDecoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFB8B8B8)),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.fill,
+                        child: SizedBox(
+                          width: 400,
+                          height: 566,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(28, 16, 28, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    'DRAFT - NOT VALID',
+                                    style: TextStyle(
+                                      color: Colors.red.shade800,
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Center(
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'Republic of the Philippines',
+                                        style: TextStyle(
+                                          color: paperText,
+                                          fontSize: 9,
+                                        ),
+                                      ),
+                                      if (province.trim().isNotEmpty)
+                                        Text(
+                                          'PROVINCE OF ${province.toUpperCase()}',
+                                          style: TextStyle(
+                                            color: paperText,
+                                            fontSize: 8,
+                                          ),
+                                        ),
+                                      Text(
+                                        clinicName.toUpperCase(),
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: paperText,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      if (municipality.trim().isNotEmpty)
+                                        Text(
+                                          municipality,
+                                          style: TextStyle(
+                                            color: paperText,
+                                            fontSize: 8,
+                                          ),
+                                        ),
+                                      Text(
+                                        clinicAddress,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: paperText,
+                                          fontSize: 8,
+                                        ),
+                                      ),
+                                      if (clinicContact.trim().isNotEmpty)
+                                        Text(
+                                          'Tel. No. $clinicContact',
+                                          style: TextStyle(
+                                            color: paperText,
+                                            fontSize: 8,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Divider(height: 1, color: Colors.grey.shade700),
+                                const SizedBox(height: 7),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: SizedBox(
+                                    width: 180,
+                                    child: Column(
+                                      children: [
+                                        _previewDocumentField(
+                                          'Certificate No.',
+                                          'Assigned on issue',
+                                        ),
+                                        _previewDocumentField(
+                                          'Patient No.',
+                                          selectedPatient?.id ?? '',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: SizedBox(
+                                    width: 180,
+                                    child: _previewDocumentField(
+                                      'Date',
+                                      DateFormat(
+                                        'MMMM d, yyyy',
+                                      ).format(issuedAt),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Center(
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'MEDICAL CERTIFICATE',
+                                        style: TextStyle(
+                                          color: paperText,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        'DRAFT COPY',
+                                        style: TextStyle(
+                                          color: paperText,
+                                          fontSize: 8,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'This is to certify that',
+                                  style: TextStyle(
+                                    color: paperText,
+                                    fontSize: 8,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                _previewDocumentField(
+                                  'Patient Name',
+                                  selectedPatient?.fullName ?? '',
+                                ),
+                                const SizedBox(height: 5),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _previewDocumentField(
+                                        'Age',
+                                        selectedPatient?.age?.toString() ?? '',
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _previewDocumentField(
+                                        'Sex',
+                                        selectedPatient?.gender ?? '',
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _previewDocumentField(
+                                        'Status',
+                                        selectedPatient?.civilStatus ?? '',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                _previewDocumentField(
+                                  'Citizenship',
+                                  'Not recorded',
+                                ),
+                                const SizedBox(height: 5),
+                                _previewDocumentField(
+                                  'Residing at',
+                                  address.isEmpty ? 'Not recorded' : address,
+                                ),
+                                const SizedBox(height: 5),
+                                _previewDocumentField(
+                                  'Examined on',
+                                  examDate == null
+                                      ? 'Not recorded'
+                                      : DateFormat(
+                                          'MMMM d, yyyy',
+                                        ).format(examDate),
+                                ),
+                                const SizedBox(height: 9),
+                                Text(
+                                  'with the following findings and/or diagnosis:',
+                                  style: TextStyle(
+                                    color: paperText,
+                                    fontSize: 8,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                _previewDocumentField(
+                                  '',
+                                  _findingsController.text.trim().isEmpty
+                                      ? '[Specify findings]'
+                                      : _findingsController.text.trim(),
+                                  maxLines: 2,
+                                ),
+                                if (_restDaysController.text.trim().isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 5),
+                                    child: Text(
+                                      'Recommended rest: ${_restDaysController.text.trim()} day(s)',
+                                      style: TextStyle(
+                                        color: paperText,
+                                        fontSize: 8,
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'This certification is issued at the request of:',
+                                  style: TextStyle(
+                                    color: paperText,
+                                    fontSize: 8,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                _previewDocumentField(
+                                  'Requesting person',
+                                  'Not recorded',
+                                ),
+                                const SizedBox(height: 5),
+                                _previewDocumentField(
+                                  'Purpose',
+                                  _purposeController.text.trim().isEmpty
+                                      ? '[Specify purpose]'
+                                      : _purposeController.text.trim(),
+                                ),
+                                const SizedBox(height: 5),
+                                _previewDocumentField(
+                                  'Recommendations',
+                                  _recommendationsController.text.trim().isEmpty
+                                      ? '[Specify recommendations]'
+                                      : _recommendationsController.text.trim(),
+                                  maxLines: 2,
+                                ),
+                                const Spacer(),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: SizedBox(
+                                    width: 170,
+                                    child: Column(
+                                      children: [
+                                        const SizedBox(height: 24),
+                                        Container(
+                                          height: 1,
+                                          color: Colors.grey.shade700,
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          signatoryName,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color: paperText,
+                                            fontSize: 8,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          signatoryRole,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color: paperText,
+                                            fontSize: 7,
+                                          ),
+                                        ),
+                                        if (licenseNumber?.isNotEmpty == true)
+                                          Text(
+                                            'License No. $licenseNumber',
+                                            style: TextStyle(
+                                              color: paperText,
+                                              fontSize: 7,
+                                            ),
+                                          ),
+                                        const SizedBox(height: 7),
+                                        Text(
+                                          'DRAFT - NOT VALID FOR OFFICIAL USE',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color: Colors.red.shade800,
+                                            fontSize: 7,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (selectedPatient == null)
+                        Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            color: Colors.white.withValues(alpha: 0.92),
+                            child: const Text(
+                              'Select a patient to preview',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      IgnorePointer(
+                        child: Center(
+                          child: Transform.rotate(
+                            angle: -math.pi / 6,
+                            child: Text(
+                              'DRAFT - NOT VALID',
+                              style: TextStyle(
+                                color: Colors.red.withValues(alpha: 0.16),
+                                fontSize: constraints.maxWidth * 0.09,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _previewDocumentField(String label, String value, {int maxLines = 1}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (label.isNotEmpty) ...[
+          Text(
+            '$label: ',
+            style: const TextStyle(fontSize: 7, color: Color(0xFF202020)),
+          ),
+          const SizedBox(width: 3),
+        ],
+        Expanded(
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 15),
+            padding: const EdgeInsets.only(bottom: 2),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Colors.black54)),
+            ),
+            child: Text(
+              value,
+              maxLines: maxLines,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 7, color: Color(0xFF202020)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1105,15 +1714,20 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                 horizontal: 14,
                 vertical: 11,
               ),
-              hintText: 'Search issued records by certificate ID, patient name, or purpose...',
+              hintText:
+                  'Search issued records by certificate ID, patient name, or purpose...',
               hintStyle: TextStyle(
                 fontSize: 14,
-                color: isDark ? AppColors.textTertiary : AppColors.lightTextMuted,
+                color: isDark
+                    ? AppColors.textTertiary
+                    : AppColors.lightTextMuted,
               ),
               prefixIcon: Icon(
                 Icons.search_rounded,
                 size: 18,
-                color: isDark ? AppColors.textTertiary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.textTertiary
+                    : AppColors.lightTextSecondary,
               ),
               prefixIconConstraints: const BoxConstraints(
                 minWidth: 40,
@@ -1134,13 +1748,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                  color: isDark
+                      ? AppColors.borderSubtle
+                      : AppColors.lightBorderActive,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                  color: isDark
+                      ? AppColors.borderSubtle
+                      : AppColors.lightBorderActive,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
@@ -1168,12 +1786,19 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
 
                 if (filtered.isEmpty) {
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 36,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.inputSurface : AppColors.lightAppBackground,
+                      color: isDark
+                          ? AppColors.inputSurface
+                          : AppColors.lightAppBackground,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+                        color: isDark
+                            ? AppColors.borderSubtle
+                            : AppColors.lightBorder,
                       ),
                     ),
                     child: Center(
@@ -1183,7 +1808,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                           Icon(
                             Icons.folder_open_outlined,
                             size: 32,
-                            color: isDark ? AppColors.textTertiary : AppColors.lightTextMuted,
+                            color: isDark
+                                ? AppColors.textTertiary
+                                : AppColors.lightTextMuted,
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -1193,7 +1820,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
+                              color: isDark
+                                  ? AppColors.textPrimary
+                                  : AppColors.lightTextPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1203,7 +1832,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                 : 'Try clearing the search query to see all issued certificates.',
                             style: TextStyle(
                               fontSize: 13,
-                              color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+                              color: isDark
+                                  ? AppColors.textSecondary
+                                  : AppColors.lightTextSecondary,
                             ),
                           ),
                         ],
@@ -1242,10 +1873,14 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: isDark ? AppColors.inputSurface : AppColors.lightAppBackground,
+                                  color: isDark
+                                      ? AppColors.inputSurface
+                                      : AppColors.lightAppBackground,
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(
-                                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive,
+                                    color: isDark
+                                        ? AppColors.borderSubtle
+                                        : AppColors.lightBorderActive,
                                   ),
                                 ),
                                 child: Text(
@@ -1253,7 +1888,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
-                                    color: isDark ? AppColors.textSecondary : AppColors.lightTextSecondary,
+                                    color: isDark
+                                        ? AppColors.textSecondary
+                                        : AppColors.lightTextSecondary,
                                   ),
                                 ),
                               ),
@@ -1263,7 +1900,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontFamily: 'monospace',
-                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                   fontWeight: FontWeight.w500,
                                   color: isDark
                                       ? AppColors.textTertiary
@@ -1292,9 +1931,16 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     vertical: 5,
                                   ),
                                   minimumSize: Size.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                  side: BorderSide(color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  side: BorderSide(
+                                    color: isDark
+                                        ? AppColors.borderSubtle
+                                        : AppColors.lightBorderActive,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -1318,9 +1964,16 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     vertical: 5,
                                   ),
                                   minimumSize: Size.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                  side: BorderSide(color: isDark ? AppColors.borderSubtle : AppColors.lightBorderActive),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  side: BorderSide(
+                                    color: isDark
+                                        ? AppColors.borderSubtle
+                                        : AppColors.lightBorderActive,
+                                  ),
                                 ),
                               ),
                               if (canDelete) ...[
@@ -1329,7 +1982,10 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                   tooltip: 'Move to Archive',
                                   visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 26,
+                                    minHeight: 26,
+                                  ),
                                   icon: const Icon(
                                     Icons.archive_outlined,
                                     size: 16,
@@ -1350,10 +2006,14 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                 width: 32,
                                 height: 32,
                                 decoration: BoxDecoration(
-                                  color: isDark ? AppColors.cardSurface : AppColors.lightElevatedSurface,
+                                  color: isDark
+                                      ? AppColors.cardSurface
+                                      : AppColors.lightElevatedSurface,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+                                    color: isDark
+                                        ? AppColors.borderSubtle
+                                        : AppColors.lightBorder,
                                   ),
                                 ),
                                 alignment: Alignment.center,
@@ -1380,7 +2040,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600,
-                                        color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
+                                        color: isDark
+                                            ? AppColors.textPrimary
+                                            : AppColors.lightTextPrimary,
                                       ),
                                     ),
                                     if (item.patientId.isNotEmpty)
@@ -1388,7 +2050,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                         'Patient ID: ${item.patientId}',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          fontFeatures: const [FontFeature.tabularFigures()],
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
                                           color: isDark
                                               ? AppColors.textTertiary
                                               : AppColors.lightTextMuted,
@@ -1401,7 +2065,8 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                           ),
 
                           // Purpose Highlight
-                          if (item.purpose != null && item.purpose!.isNotEmpty) ...[
+                          if (item.purpose != null &&
+                              item.purpose!.isNotEmpty) ...[
                             const SizedBox(height: 8),
                             Text(
                               'Purpose: ${item.purpose}',
@@ -1420,7 +2085,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                           const SizedBox(height: 8),
                           Divider(
                             height: 1,
-                            color: isDark ? AppColors.borderSubtle : AppColors.lightElevatedSurface,
+                            color: isDark
+                                ? AppColors.borderSubtle
+                                : AppColors.lightElevatedSurface,
                           ),
                           const SizedBox(height: 8),
                           Row(
@@ -1451,7 +2118,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                   ' (PRC #${item.licenseNumber})',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                     color: isDark
                                         ? AppColors.textTertiary
                                         : AppColors.lightTextMuted,
@@ -1473,7 +2142,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                 ).format(item.issuedAt),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                   color: isDark
                                       ? AppColors.textSecondary
                                       : AppColors.lightTextSecondary,
@@ -1516,11 +2187,13 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
       doneLabel: 'Archived',
       icon: Icons.archive_outlined,
       type: ConfirmDialogType.warning,
-      action: () => ref.read(recordArchiveServiceProvider).setCertificateArchived(
-        certificate,
-        archived: true,
-        actorUserId: userId,
-      ),
+      action: () => ref
+          .read(recordArchiveServiceProvider)
+          .setCertificateArchived(
+            certificate,
+            archived: true,
+            actorUserId: userId,
+          ),
     );
     if (!archived) return;
 
@@ -1564,7 +2237,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         recommendations: item.recommendations,
         restDays: item.restDays,
         issuedBy: item.issuedBy,
+        issuedByTitle: 'Attending Health Officer',
         licenseNumber: item.licenseNumber,
+        certificateNumber: item.id,
       );
 
       final filename = '${item.id}_${item.patientName}'.replaceAll(
@@ -1656,6 +2331,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
       final issuerName = user?.fullName.isNotEmpty == true
           ? user!.fullName
           : 'Attending Health Officer';
+      final certId =
+          'CERT-${DateTime.now().year}-${const Uuid().v4().substring(0, 6).toUpperCase()}';
+      final issuedAt = DateTime.now();
 
       final pdfBytes = await service.generateCertificate(
         type: _selectedType,
@@ -1666,11 +2344,12 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         recommendations: recommendationsText,
         restDays: restDays,
         issuedBy: issuerName,
+        issuedByTitle: user?.roleDisplayName ?? 'Health Officer',
         licenseNumber: user?.licenseNumber,
+        certificateNumber: certId,
+        issuedAt: issuedAt,
       );
 
-      final certId =
-          'CERT-${DateTime.now().year}-${const Uuid().v4().substring(0, 6).toUpperCase()}';
       final filename = '${_selectedType.displayName}_${selectedPatient.id}'
           .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
 
@@ -1694,7 +2373,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         findings: findingsText,
         recommendations: recommendationsText,
         restDays: restDays,
-        issuedAt: DateTime.now(),
+        issuedAt: issuedAt,
         issuedBy: issuerName,
         licenseNumber: user?.licenseNumber,
         clinicId: selectedPatient.clinicId ?? user?.clinicId,

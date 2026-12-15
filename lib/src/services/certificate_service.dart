@@ -7,10 +7,7 @@ import 'package:printing/printing.dart';
 import '../models/models.dart';
 import '../utils/logo_utils.dart';
 
-enum CertificateType {
-  medicalCertificate,
-  patientSummary,
-}
+enum CertificateType { medicalCertificate, patientSummary }
 
 extension CertificateTypeExtension on CertificateType {
   String get displayName {
@@ -36,6 +33,7 @@ class CertificateService {
     String? issuedByTitle,
     String? licenseNumber,
     String? certificateNumber,
+    String? requesterName,
     String? clinicNameOverride,
     DateTime? issuedAt,
   }) async {
@@ -49,14 +47,15 @@ class CertificateService {
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(48),
+        margin: type == CertificateType.medicalCertificate
+            ? const pw.EdgeInsets.fromLTRB(42, 30, 42, 34)
+            : const pw.EdgeInsets.all(48),
         build: (context) {
           switch (type) {
             case CertificateType.medicalCertificate:
               return _buildMedicalCertificate(
                 patient: patient,
                 settings: effectiveSettings,
-                logoBytes: logoBytes,
                 purpose: purpose ?? 'Medical clearance',
                 findings: findings ?? 'N/A',
                 recommendations: recommendations ?? 'Follow-up as needed',
@@ -65,6 +64,7 @@ class CertificateService {
                 issuedByTitle: issuedByTitle ?? 'Authorized Signatory',
                 licenseNumber: licenseNumber,
                 certificateNumber: certificateNumber,
+                requesterName: requesterName,
                 issuedAt: issuedAt,
               );
             case CertificateType.patientSummary:
@@ -82,10 +82,7 @@ class CertificateService {
   }
 
   Future<void> printCertificate(Uint8List pdfBytes, String name) async {
-    await Printing.layoutPdf(
-      onLayout: (_) async => pdfBytes,
-      name: name,
-    );
+    await Printing.layoutPdf(onLayout: (_) async => pdfBytes, name: name);
   }
 
   pw.Widget _buildHeader(
@@ -113,9 +110,15 @@ class CertificateService {
           style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
         ),
         if (settings.clinicAddress.isNotEmpty)
-          pw.Text(settings.clinicAddress, style: const pw.TextStyle(fontSize: 10)),
+          pw.Text(
+            settings.clinicAddress,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
         if (settings.clinicContact.isNotEmpty)
-          pw.Text(settings.clinicContact, style: const pw.TextStyle(fontSize: 10)),
+          pw.Text(
+            settings.clinicContact,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
         pw.SizedBox(height: 8),
         pw.Divider(thickness: 2),
         pw.SizedBox(height: 12),
@@ -131,7 +134,6 @@ class CertificateService {
   pw.Widget _buildMedicalCertificate({
     required Patient patient,
     required SystemSettings settings,
-    required Uint8List? logoBytes,
     required String purpose,
     required String findings,
     required String recommendations,
@@ -139,54 +141,237 @@ class CertificateService {
     required String issuedByTitle,
     String? licenseNumber,
     String? certificateNumber,
+    String? requesterName,
     DateTime? issuedAt,
     int? restDays,
   }) {
-    final dateStr = _formatDate(issuedAt ?? DateTime.now());
+    final issueDate = _formatDate(issuedAt ?? DateTime.now());
+    final visitDate = patient.lastVisitDate == null
+        ? 'Not recorded'
+        : _formatDate(patient.lastVisitDate!);
+    final patientAddress = patient.address?.trim().isNotEmpty == true
+        ? patient.address!.trim()
+        : [
+            patient.barangay,
+            patient.city,
+            patient.province,
+          ].where((part) => part?.trim().isNotEmpty == true).join(', ');
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        _buildHeader(settings, 'MEDICAL CERTIFICATE', logoBytes),
+        pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: pw.Text(
+            'DRAFT - NOT VALID',
+            style: pw.TextStyle(
+              color: PdfColors.red800,
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+        ),
+        pw.SizedBox(height: 3),
+        pw.Center(
+          child: pw.Column(
+            children: [
+              pw.Text(
+                'Republic of the Philippines',
+                style: const pw.TextStyle(fontSize: 10),
+              ),
+              if (settings.province.trim().isNotEmpty)
+                pw.Text(
+                  'PROVINCE OF ${settings.province.toUpperCase()}',
+                  style: const pw.TextStyle(fontSize: 10),
+                ),
+              pw.Text(
+                settings.clinicName.toUpperCase(),
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  fontSize: 14,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              if (settings.municipality.trim().isNotEmpty)
+                pw.Text(
+                  settings.municipality,
+                  style: const pw.TextStyle(fontSize: 9),
+                ),
+              if (settings.clinicAddress.trim().isNotEmpty)
+                pw.Text(
+                  settings.clinicAddress,
+                  textAlign: pw.TextAlign.center,
+                  style: const pw.TextStyle(fontSize: 9),
+                ),
+              if (settings.clinicContact.trim().isNotEmpty)
+                pw.Text(
+                  'Tel. No. ${settings.clinicContact}',
+                  style: const pw.TextStyle(fontSize: 9),
+                ),
+            ],
+          ),
+        ),
+        pw.SizedBox(height: 12),
+        pw.Divider(thickness: 1),
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text('Date: $dateStr'),
-            if (certificateNumber != null && certificateNumber.isNotEmpty)
-              pw.Text('Control No.: $certificateNumber'),
+            pw.SizedBox(),
+            pw.SizedBox(
+              width: 235,
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  _pdfLabeledLine('Certificate No.', certificateNumber ?? ''),
+                  _pdfLabeledLine('Patient No.', patient.id),
+                ],
+              ),
+            ),
           ],
         ),
         pw.SizedBox(height: 16),
-        pw.Text(
-          'This is to certify that ${patient.fullName}, '
-          '${patient.age != null ? "${patient.age} years old" : "age not specified"}, '
-          '${patient.gender ?? ""}, '
-          'was examined at this facility on $dateStr.',
+        pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: _pdfLabeledLine('Date:', issueDate),
         ),
-        pw.SizedBox(height: 12),
-        pw.Text('Purpose: $purpose'),
+        pw.SizedBox(height: 24),
+        pw.Center(
+          child: pw.Column(
+            children: [
+              pw.Text(
+                'MEDICAL CERTIFICATE',
+                style: pw.TextStyle(
+                  fontSize: 14,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              pw.Text('DRAFT COPY', style: const pw.TextStyle(fontSize: 9)),
+            ],
+          ),
+        ),
+        pw.SizedBox(height: 28),
+        pw.Text(
+          'This is to certify that',
+          style: const pw.TextStyle(fontSize: 10),
+        ),
+        pw.SizedBox(height: 3),
+        _pdfLabeledLine('Patient Name', patient.fullName),
         pw.SizedBox(height: 8),
-        pw.Text('Clinical Findings: $findings'),
+        pw.Row(
+          children: [
+            pw.Expanded(child: _pdfLabeledLine('Age', '${patient.age ?? ''}')),
+            pw.SizedBox(width: 14),
+            pw.Expanded(child: _pdfLabeledLine('Sex', patient.gender ?? '')),
+            pw.SizedBox(width: 14),
+            pw.Expanded(
+              child: _pdfLabeledLine('Civil Status', patient.civilStatus ?? ''),
+            ),
+          ],
+        ),
+        pw.SizedBox(height: 8),
+        _pdfLabeledLine('Citizenship', 'Not recorded'),
+        pw.SizedBox(height: 8),
+        _pdfLabeledLine(
+          'Residing at',
+          patientAddress.isEmpty ? 'Not recorded' : patientAddress,
+        ),
+        pw.SizedBox(height: 8),
+        _pdfLabeledLine('Examined on', visitDate),
+        pw.SizedBox(height: 15),
+        pw.Text(
+          'with the following findings and/or diagnosis:',
+          style: const pw.TextStyle(fontSize: 10),
+        ),
+        pw.SizedBox(height: 4),
+        _pdfLabeledLine('', findings),
         if (restDays != null) ...[
           pw.SizedBox(height: 8),
-          pw.Text('Recommended rest: $restDays day(s)'),
+          pw.Text(
+            'Recommended rest: $restDays day(s)',
+            style: const pw.TextStyle(fontSize: 10),
+          ),
         ],
+        pw.SizedBox(height: 15),
+        pw.Text(
+          'This certification is issued at the request of:',
+          style: const pw.TextStyle(fontSize: 10),
+        ),
+        pw.SizedBox(height: 4),
+        _pdfLabeledLine(
+          'Requesting person',
+          requesterName?.trim().isNotEmpty == true
+              ? requesterName!.trim()
+              : 'Not recorded',
+        ),
         pw.SizedBox(height: 8),
-        pw.Text('Recommendations: $recommendations'),
+        _pdfLabeledLine('Purpose', purpose),
+        if (recommendations.trim().isNotEmpty) ...[
+          pw.SizedBox(height: 8),
+          _pdfLabeledLine('Recommendations', recommendations),
+        ],
         pw.Spacer(),
         pw.Align(
           alignment: pw.Alignment.centerRight,
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              pw.SizedBox(height: 40),
+              pw.Container(
+                width: 185,
+                height: 32,
+                decoration: const pw.BoxDecoration(
+                  border: pw.Border(
+                    bottom: pw.BorderSide(color: PdfColors.grey700),
+                  ),
+                ),
+              ),
+              pw.SizedBox(height: 4),
               pw.Text(
                 issuedBy,
                 style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
               ),
               pw.Text(issuedByTitle),
               if (licenseNumber != null && licenseNumber.trim().isNotEmpty)
-                pw.Text('PRC License No. ${licenseNumber.trim()}'),
+                pw.Text('License No. ${licenseNumber.trim()}'),
+              pw.SizedBox(height: 12),
+              pw.Text(
+                'DRAFT - NOT VALID FOR OFFICIAL USE',
+                style: pw.TextStyle(
+                  color: PdfColors.red800,
+                  fontSize: 9,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  pw.Widget _pdfLabeledLine(String label, String value) {
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.end,
+      children: [
+        if (label.isNotEmpty) ...[
+          pw.Text('$label: ', style: const pw.TextStyle(fontSize: 9)),
+          pw.SizedBox(width: 4),
+        ],
+        pw.Expanded(
+          child: pw.Container(
+            padding: const pw.EdgeInsets.only(bottom: 2),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                bottom: pw.BorderSide(color: PdfColors.grey700),
+              ),
+            ),
+            child: pw.Text(
+              value,
+              style: pw.TextStyle(
+                fontSize: 9,
+                fontWeight: label.isEmpty
+                    ? pw.FontWeight.bold
+                    : pw.FontWeight.normal,
+              ),
+            ),
           ),
         ),
       ],
@@ -239,8 +424,18 @@ class CertificateService {
 
   String _formatDate(DateTime date) {
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
