@@ -30,6 +30,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
   CertificateType _selectedType = CertificateType.medicalCertificate;
   String? _selectedPatientId;
   final _purposeController = TextEditingController();
+  final _requesterController = TextEditingController();
   final _findingsController = TextEditingController();
   final _recommendationsController = TextEditingController();
   final _restDaysController = TextEditingController();
@@ -42,6 +43,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
     // Opens on the tab in the address, else the one last used here.
     _tabController = _tabs.createController(context: context, vsync: this);
     _purposeController.addListener(_onFieldChanged);
+    _requesterController.addListener(_onFieldChanged);
     _findingsController.addListener(_onFieldChanged);
     _recommendationsController.addListener(_onFieldChanged);
     _restDaysController.addListener(_onFieldChanged);
@@ -55,6 +57,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
   void dispose() {
     _tabController.dispose();
     _purposeController.dispose();
+    _requesterController.dispose();
     _findingsController.dispose();
     _recommendationsController.dispose();
     _restDaysController.dispose();
@@ -677,6 +680,31 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
             ),
             const SizedBox(height: 12),
             TextField(
+              controller: _requesterController,
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                labelText: 'Name of Person Requesting (optional)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: isDark
+                        ? AppColors.borderSubtle
+                        : AppColors.lightBorderActive,
+                  ),
+                ),
+                hintText: 'Enter the requester name',
+                prefixIcon: const Icon(Icons.person_outline, size: 16),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
               controller: _findingsController,
               decoration: InputDecoration(
                 isDense: true,
@@ -1224,6 +1252,47 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
     );
   }
 
+  Widget _buildSealPlaceholder(double size) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.blueGrey.shade400),
+      ),
+      alignment: Alignment.center,
+      child: const Text(
+        'SEAL\nPLACEHOLDER',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.blueGrey,
+          fontSize: 6,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQrPlaceholder(double size) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.blueGrey.shade500),
+      ),
+      alignment: Alignment.center,
+      child: const Text(
+        'QR\nNOT ACTIVE',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.blueGrey,
+          fontSize: 7,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
   Widget _buildMedicalCertificatePreview({
     required bool isDark,
     required SystemSettings? settings,
@@ -1318,59 +1387,68 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                   ),
                                 ),
                                 const SizedBox(height: 3),
-                                Center(
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        'Republic of the Philippines',
-                                        style: TextStyle(
-                                          color: paperText,
-                                          fontSize: 9,
-                                        ),
-                                      ),
-                                      if (province.trim().isNotEmpty)
-                                        Text(
-                                          'PROVINCE OF ${province.toUpperCase()}',
-                                          style: TextStyle(
-                                            color: paperText,
-                                            fontSize: 8,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    _buildSealPlaceholder(38),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Column(
+                                        children: [
+                                          Text(
+                                            'Republic of the Philippines',
+                                            style: TextStyle(
+                                              color: paperText,
+                                              fontSize: 9,
+                                            ),
                                           ),
-                                        ),
-                                      Text(
-                                        clinicName.toUpperCase(),
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: paperText,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      if (municipality.trim().isNotEmpty)
-                                        Text(
-                                          municipality,
-                                          style: TextStyle(
-                                            color: paperText,
-                                            fontSize: 8,
+                                          if (province.trim().isNotEmpty)
+                                            Text(
+                                              'PROVINCE OF ${province.toUpperCase()}',
+                                              style: TextStyle(
+                                                color: paperText,
+                                                fontSize: 8,
+                                              ),
+                                            ),
+                                          Text(
+                                            clinicName.toUpperCase(),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              color: paperText,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
-                                        ),
-                                      Text(
-                                        clinicAddress,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: paperText,
-                                          fontSize: 8,
-                                        ),
-                                      ),
-                                      if (clinicContact.trim().isNotEmpty)
-                                        Text(
-                                          'Tel. No. $clinicContact',
-                                          style: TextStyle(
-                                            color: paperText,
-                                            fontSize: 8,
+                                          if (municipality.trim().isNotEmpty)
+                                            Text(
+                                              municipality,
+                                              style: TextStyle(
+                                                color: paperText,
+                                                fontSize: 8,
+                                              ),
+                                            ),
+                                          Text(
+                                            clinicAddress,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              color: paperText,
+                                              fontSize: 8,
+                                            ),
                                           ),
-                                        ),
-                                    ],
-                                  ),
+                                          if (clinicContact.trim().isNotEmpty)
+                                            Text(
+                                              'Tel. No. $clinicContact',
+                                              style: TextStyle(
+                                                color: paperText,
+                                                fontSize: 8,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    _buildSealPlaceholder(38),
+                                  ],
                                 ),
                                 const SizedBox(height: 6),
                                 Divider(height: 1, color: Colors.grey.shade700),
@@ -1386,7 +1464,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                           'Assigned on issue',
                                         ),
                                         _previewDocumentField(
-                                          'Patient No.',
+                                          'HRN',
                                           selectedPatient?.id ?? '',
                                         ),
                                       ],
@@ -1513,24 +1591,41 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     ),
                                   ),
                                 const SizedBox(height: 8),
-                                Text(
-                                  'This certification is issued at the request of:',
-                                  style: TextStyle(
-                                    color: paperText,
-                                    fontSize: 8,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                _previewDocumentField(
-                                  'Requesting person',
-                                  'Not recorded',
+                                Row(
+                                  children: [
+                                    Text(
+                                      'This certification is issued at the request of',
+                                      style: TextStyle(
+                                        color: paperText,
+                                        fontSize: 7,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: _previewDocumentField(
+                                        '',
+                                        _requesterController.text.trim().isEmpty
+                                            ? 'Not recorded'
+                                            : _requesterController.text.trim(),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'for',
+                                      style: TextStyle(
+                                        color: paperText,
+                                        fontSize: 7,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 5),
                                 _previewDocumentField(
-                                  'Purpose',
+                                  '',
                                   _purposeController.text.trim().isEmpty
                                       ? '[Specify purpose]'
                                       : _purposeController.text.trim(),
+                                  maxLines: 2,
                                 ),
                                 const SizedBox(height: 5),
                                 _previewDocumentField(
@@ -1589,6 +1684,28 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                           ),
                                         ),
                                       ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    _buildSealPlaceholder(66),
+                                    _buildQrPlaceholder(66),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Align(
+                                  alignment: Alignment.bottomLeft,
+                                  child: Text(
+                                    'NOT VALID WITHOUT AUTHORIZED SIGN-OFF',
+                                    style: TextStyle(
+                                      color: Colors.red.shade800,
+                                      fontSize: 6,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ),
@@ -2233,6 +2350,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         patient: patient,
         settings: clinicSettings,
         purpose: item.purpose,
+        requesterName: item.requesterName,
         findings: item.findings,
         recommendations: item.recommendations,
         restDays: item.restDays,
@@ -2340,6 +2458,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         patient: selectedPatient,
         settings: clinicSettings,
         purpose: purposeText,
+        requesterName: _requesterController.text.trim().isEmpty
+            ? null
+            : _requesterController.text.trim(),
         findings: findingsText,
         recommendations: recommendationsText,
         restDays: restDays,
@@ -2370,6 +2491,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         patientName: selectedPatient.fullName,
         certificateType: _selectedType.displayName,
         purpose: purposeText,
+        requesterName: _requesterController.text.trim().isEmpty
+            ? null
+            : _requesterController.text.trim(),
         findings: findingsText,
         recommendations: recommendationsText,
         restDays: restDays,

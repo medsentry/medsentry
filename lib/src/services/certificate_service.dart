@@ -171,44 +171,53 @@ class CertificateService {
           ),
         ),
         pw.SizedBox(height: 3),
-        pw.Center(
-          child: pw.Column(
-            children: [
-              pw.Text(
-                'Republic of the Philippines',
-                style: const pw.TextStyle(fontSize: 10),
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            _pdfSealPlaceholder(38),
+            pw.SizedBox(width: 8),
+            pw.Expanded(
+              child: pw.Column(
+                children: [
+                  pw.Text(
+                    'Republic of the Philippines',
+                    style: const pw.TextStyle(fontSize: 10),
+                  ),
+                  if (settings.province.trim().isNotEmpty)
+                    pw.Text(
+                      'PROVINCE OF ${settings.province.toUpperCase()}',
+                      style: const pw.TextStyle(fontSize: 10),
+                    ),
+                  pw.Text(
+                    settings.clinicName.toUpperCase(),
+                    textAlign: pw.TextAlign.center,
+                    style: pw.TextStyle(
+                      fontSize: 14,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                  if (settings.municipality.trim().isNotEmpty)
+                    pw.Text(
+                      settings.municipality,
+                      style: const pw.TextStyle(fontSize: 9),
+                    ),
+                  if (settings.clinicAddress.isNotEmpty)
+                    pw.Text(
+                      settings.clinicAddress,
+                      textAlign: pw.TextAlign.center,
+                      style: const pw.TextStyle(fontSize: 9),
+                    ),
+                  if (settings.clinicContact.trim().isNotEmpty)
+                    pw.Text(
+                      'Tel. No. ${settings.clinicContact}',
+                      style: const pw.TextStyle(fontSize: 9),
+                    ),
+                ],
               ),
-              if (settings.province.trim().isNotEmpty)
-                pw.Text(
-                  'PROVINCE OF ${settings.province.toUpperCase()}',
-                  style: const pw.TextStyle(fontSize: 10),
-                ),
-              pw.Text(
-                settings.clinicName.toUpperCase(),
-                textAlign: pw.TextAlign.center,
-                style: pw.TextStyle(
-                  fontSize: 14,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              if (settings.municipality.trim().isNotEmpty)
-                pw.Text(
-                  settings.municipality,
-                  style: const pw.TextStyle(fontSize: 9),
-                ),
-              if (settings.clinicAddress.trim().isNotEmpty)
-                pw.Text(
-                  settings.clinicAddress,
-                  textAlign: pw.TextAlign.center,
-                  style: const pw.TextStyle(fontSize: 9),
-                ),
-              if (settings.clinicContact.trim().isNotEmpty)
-                pw.Text(
-                  'Tel. No. ${settings.clinicContact}',
-                  style: const pw.TextStyle(fontSize: 9),
-                ),
-            ],
-          ),
+            ),
+            pw.SizedBox(width: 8),
+            _pdfSealPlaceholder(38),
+          ],
         ),
         pw.SizedBox(height: 12),
         pw.Divider(thickness: 1),
@@ -222,7 +231,7 @@ class CertificateService {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   _pdfLabeledLine('Certificate No.', certificateNumber ?? ''),
-                  _pdfLabeledLine('Patient No.', patient.id),
+                  _pdfLabeledLine('HRN', patient.id),
                 ],
               ),
             ),
@@ -291,19 +300,27 @@ class CertificateService {
           ),
         ],
         pw.SizedBox(height: 15),
-        pw.Text(
-          'This certification is issued at the request of:',
-          style: const pw.TextStyle(fontSize: 10),
-        ),
-        pw.SizedBox(height: 4),
-        _pdfLabeledLine(
-          'Requesting person',
-          requesterName?.trim().isNotEmpty == true
-              ? requesterName!.trim()
-              : 'Not recorded',
+        pw.Row(
+          children: [
+            pw.Text(
+              'This certification is being issued at the request of',
+              style: const pw.TextStyle(fontSize: 8),
+            ),
+            pw.SizedBox(width: 5),
+            pw.Expanded(
+              child: _pdfLabeledLine(
+                '',
+                requesterName?.trim().isNotEmpty == true
+                    ? requesterName!.trim()
+                    : 'Not recorded',
+              ),
+            ),
+            pw.SizedBox(width: 5),
+            pw.Text('for', style: const pw.TextStyle(fontSize: 8)),
+          ],
         ),
         pw.SizedBox(height: 8),
-        _pdfLabeledLine('Purpose', purpose),
+        _pdfLabeledLine('', purpose),
         if (recommendations.trim().isNotEmpty) ...[
           pw.SizedBox(height: 8),
           _pdfLabeledLine('Recommendations', recommendations),
@@ -343,7 +360,63 @@ class CertificateService {
             ],
           ),
         ),
+        pw.SizedBox(height: 10),
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.end,
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [_pdfSealPlaceholder(76), _pdfQrPlaceholder(66)],
+        ),
+        pw.SizedBox(height: 4),
+        pw.Text(
+          'NOT VALID WITHOUT AUTHORIZED SIGN-OFF',
+          style: pw.TextStyle(
+            color: PdfColors.red800,
+            fontSize: 8,
+            fontWeight: pw.FontWeight.bold,
+          ),
+        ),
       ],
+    );
+  }
+
+  pw.Widget _pdfSealPlaceholder(double size) {
+    return pw.Container(
+      width: size,
+      height: size,
+      decoration: pw.BoxDecoration(
+        shape: pw.BoxShape.circle,
+        border: pw.Border.all(color: PdfColors.grey600, width: 0.8),
+      ),
+      alignment: pw.Alignment.center,
+      child: pw.Text(
+        'SEAL\nPLACEHOLDER',
+        textAlign: pw.TextAlign.center,
+        style: pw.TextStyle(
+          color: PdfColors.grey700,
+          fontSize: size < 45 ? 4 : 7,
+          fontWeight: pw.FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  pw.Widget _pdfQrPlaceholder(double size) {
+    return pw.Container(
+      width: size,
+      height: size,
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey600, width: 0.8),
+      ),
+      alignment: pw.Alignment.center,
+      child: pw.Text(
+        'QR\nNOT ACTIVE',
+        textAlign: pw.TextAlign.center,
+        style: pw.TextStyle(
+          color: PdfColors.grey700,
+          fontSize: 7,
+          fontWeight: pw.FontWeight.bold,
+        ),
+      ),
     );
   }
 

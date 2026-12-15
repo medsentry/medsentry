@@ -5,6 +5,7 @@ class IssuedCertificate {
   final String? clinicId;
   final String certificateType;
   final String? purpose;
+  final String? requesterName;
   final String? diagnosis;
   final String? clinicalFindings;
   final String? recommendations;
@@ -25,6 +26,7 @@ class IssuedCertificate {
     this.clinicId,
     required this.certificateType,
     this.purpose,
+    this.requesterName,
     this.diagnosis,
     String? clinicalFindings,
     String? findings,
@@ -51,6 +53,7 @@ class IssuedCertificate {
     String? clinicId,
     String? certificateType,
     String? purpose,
+    String? requesterName,
     String? diagnosis,
     String? clinicalFindings,
     String? recommendations,
@@ -70,6 +73,7 @@ class IssuedCertificate {
       clinicId: clinicId ?? this.clinicId,
       certificateType: certificateType ?? this.certificateType,
       purpose: purpose ?? this.purpose,
+      requesterName: requesterName ?? this.requesterName,
       diagnosis: diagnosis ?? this.diagnosis,
       clinicalFindings: clinicalFindings ?? this.clinicalFindings,
       recommendations: recommendations ?? this.recommendations,
@@ -91,6 +95,7 @@ class IssuedCertificate {
       if (clinicId != null) 'clinic_id': clinicId,
       'certificate_type': certificateType,
       'purpose': purpose,
+      'requester_name': requesterName,
       'diagnosis': diagnosis,
       'clinical_findings': clinicalFindings,
       'recommendations': recommendations,
@@ -113,6 +118,7 @@ class IssuedCertificate {
       certificateType:
           json['certificate_type'] as String? ?? 'Medical Certificate',
       purpose: json['purpose'] as String?,
+      requesterName: json['requester_name'] as String?,
       diagnosis: json['diagnosis'] as String?,
       clinicalFindings: json['clinical_findings'] as String?,
       recommendations: json['recommendations'] as String?,
@@ -120,7 +126,8 @@ class IssuedCertificate {
       issuedBy: json['issued_by'] as String? ?? 'Medical Officer',
       issuerLicense: json['issuer_license'] as String?,
       issuerTitle: json['issuer_title'] as String?,
-      issuedAt: DateTime.tryParse(json['issued_at']?.toString() ?? '') ??
+      issuedAt:
+          DateTime.tryParse(json['issued_at']?.toString() ?? '') ??
           DateTime.now(),
       status: json['status'] as String? ?? 'Active',
       archivedAt: DateTime.tryParse(json['archived_at']?.toString() ?? ''),
