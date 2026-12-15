@@ -13,6 +13,9 @@ class IssuedCertificate {
   final String issuedBy;
   final String? issuerLicense;
   final String? issuerTitle;
+  final String? verificationId;
+  final String? verificationToken;
+  final String? issuedByUserId;
   final DateTime issuedAt;
   final String status;
 
@@ -36,6 +39,9 @@ class IssuedCertificate {
     String? issuerLicense,
     String? licenseNumber,
     this.issuerTitle,
+    this.verificationId,
+    this.verificationToken,
+    this.issuedByUserId,
     required this.issuedAt,
     this.status = 'Active',
     this.archivedAt,
@@ -61,6 +67,9 @@ class IssuedCertificate {
     String? issuedBy,
     String? issuerLicense,
     String? issuerTitle,
+    String? verificationId,
+    String? verificationToken,
+    String? issuedByUserId,
     DateTime? issuedAt,
     String? status,
     DateTime? archivedAt,
@@ -81,6 +90,9 @@ class IssuedCertificate {
       issuedBy: issuedBy ?? this.issuedBy,
       issuerLicense: issuerLicense ?? this.issuerLicense,
       issuerTitle: issuerTitle ?? this.issuerTitle,
+      verificationId: verificationId ?? this.verificationId,
+      verificationToken: verificationToken ?? this.verificationToken,
+      issuedByUserId: issuedByUserId ?? this.issuedByUserId,
       issuedAt: issuedAt ?? this.issuedAt,
       status: status ?? this.status,
       archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
@@ -103,6 +115,9 @@ class IssuedCertificate {
       'issued_by': issuedBy,
       'issuer_license': issuerLicense,
       'issuer_title': issuerTitle,
+      'verification_id': verificationId,
+      'verification_token': verificationToken,
+      'issued_by_user_id': issuedByUserId,
       'issued_at': issuedAt.toIso8601String(),
       'status': status,
       'archived_at': archivedAt?.toIso8601String(),
@@ -126,6 +141,9 @@ class IssuedCertificate {
       issuedBy: json['issued_by'] as String? ?? 'Medical Officer',
       issuerLicense: json['issuer_license'] as String?,
       issuerTitle: json['issuer_title'] as String?,
+      verificationId: json['verification_id'] as String?,
+      verificationToken: json['verification_token'] as String?,
+      issuedByUserId: json['issued_by_user_id'] as String?,
       issuedAt:
           DateTime.tryParse(json['issued_at']?.toString() ?? '') ??
           DateTime.now(),

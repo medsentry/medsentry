@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -36,8 +35,19 @@ class CertificateService {
     String? requesterName,
     String? clinicNameOverride,
     DateTime? issuedAt,
+    String? verificationUrl,
   }) async {
     final logoBytes = decodeLogoDataUri(settings.logoDataUri);
+    Uint8List? hospitalSealBytes;
+    if (type == CertificateType.medicalCertificate) {
+      final sealData = await rootBundle.load(
+        'assets/images/madrid_district_hospital_seal.png',
+      );
+      hospitalSealBytes = sealData.buffer.asUint8List(
+        sealData.offsetInBytes,
+        sealData.lengthInBytes,
+      );
+    }
     final pdf = pw.Document();
     final effectiveSettings =
         clinicNameOverride != null && clinicNameOverride.trim().isNotEmpty
@@ -66,6 +76,8 @@ class CertificateService {
                 certificateNumber: certificateNumber,
                 requesterName: requesterName,
                 issuedAt: issuedAt,
+                hospitalSealBytes: hospitalSealBytes!,
+                verificationUrl: verificationUrl,
               );
             case CertificateType.patientSummary:
               return _buildPatientSummary(
@@ -144,7 +156,17 @@ class CertificateService {
     String? requesterName,
     DateTime? issuedAt,
     int? restDays,
+    required Uint8List hospitalSealBytes,
+    String? verificationUrl,
   }) {
+    if (verificationUrl != null && verificationUrl.trim().isEmpty) {
+      throw ArgumentError.value(
+        verificationUrl,
+        'verificationUrl',
+        'Must not be empty.',
+      );
+    }
+    final isVerified = verificationUrl != null;
     final issueDate = _formatDate(issuedAt ?? DateTime.now());
     final visitDate = patient.lastVisitDate == null
         ? 'Not recorded'
@@ -159,22 +181,34 @@ class CertificateService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Align(
-          alignment: pw.Alignment.centerRight,
-          child: pw.Text(
-            'DRAFT - NOT VALID',
-            style: pw.TextStyle(
-              color: PdfColors.red800,
-              fontSize: 9,
-              fontWeight: pw.FontWeight.bold,
+        if (!isVerified)
+          pw.Align(
+            alignment: pw.Alignment.centerRight,
+            child: pw.Text(
+              'DRAFT - NOT VALID',
+              style: pw.TextStyle(
+                color: PdfColors.red800,
+                fontSize: 9,
+                fontWeight: pw.FontWeight.bold,
+              ),
             ),
           ),
-        ),
         pw.SizedBox(height: 3),
         pw.Row(
           crossAxisAlignment: pw.CrossAxisAlignment.center,
           children: [
-            _pdfSealPlaceholder(38),
+            pw.SizedBox(
+              width: 42,
+              child: pw.Text(
+                'MedSentry',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  color: PdfColors.blue900,
+                  fontSize: 8,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+            ),
             pw.SizedBox(width: 8),
             pw.Expanded(
               child: pw.Column(
@@ -216,7 +250,7 @@ class CertificateService {
               ),
             ),
             pw.SizedBox(width: 8),
-            _pdfSealPlaceholder(38),
+            _pdfSealImage(hospitalSealBytes, 38),
           ],
         ),
         pw.SizedBox(height: 12),
@@ -253,7 +287,8 @@ class CertificateService {
                   fontWeight: pw.FontWeight.bold,
                 ),
               ),
-              pw.Text('DRAFT COPY', style: const pw.TextStyle(fontSize: 9)),
+              if (!isVerified)
+                pw.Text('DRAFT COPY', style: const pw.TextStyle(fontSize: 9)),
             ],
           ),
         ),
@@ -349,14 +384,15 @@ class CertificateService {
               if (licenseNumber != null && licenseNumber.trim().isNotEmpty)
                 pw.Text('License No. ${licenseNumber.trim()}'),
               pw.SizedBox(height: 12),
-              pw.Text(
-                'DRAFT - NOT VALID FOR OFFICIAL USE',
-                style: pw.TextStyle(
-                  color: PdfColors.red800,
-                  fontSize: 9,
-                  fontWeight: pw.FontWeight.bold,
+              if (!isVerified)
+                pw.Text(
+                  'DRAFT - NOT VALID FOR OFFICIAL USE',
+                  style: pw.TextStyle(
+                    color: PdfColors.red800,
+                    fontSize: 9,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -364,7 +400,18 @@ class CertificateService {
         pw.Row(
           crossAxisAlignment: pw.CrossAxisAlignment.end,
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          children: [_pdfSealPlaceholder(76), _pdfQrPlaceholder(66)],
+          children: [
+            _pdfSealImage(hospitalSealBytes, 76),
+            if (verificationUrl != null)
+              pw.BarcodeWidget(
+                barcode: pw.Barcode.qrCode(),
+                data: verificationUrl,
+                width: 66,
+                height: 66,
+              )
+            else
+              _pdfQrPlaceholder(66),
+          ],
         ),
         pw.SizedBox(height: 4),
         pw.Text(
@@ -379,24 +426,11 @@ class CertificateService {
     );
   }
 
-  pw.Widget _pdfSealPlaceholder(double size) {
-    return pw.Container(
+  pw.Widget _pdfSealImage(Uint8List bytes, double size) {
+    return pw.SizedBox(
       width: size,
       height: size,
-      decoration: pw.BoxDecoration(
-        shape: pw.BoxShape.circle,
-        border: pw.Border.all(color: PdfColors.grey600, width: 0.8),
-      ),
-      alignment: pw.Alignment.center,
-      child: pw.Text(
-        'SEAL\nPLACEHOLDER',
-        textAlign: pw.TextAlign.center,
-        style: pw.TextStyle(
-          color: PdfColors.grey700,
-          fontSize: size < 45 ? 4 : 7,
-          fontWeight: pw.FontWeight.bold,
-        ),
-      ),
+      child: pw.Image(pw.MemoryImage(bytes), fit: pw.BoxFit.contain),
     );
   }
 

@@ -81,6 +81,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  http: ^1.6.0
   flutter_lints: ^6.0.0
   
   # Code Generation
@@ -109,6 +110,7 @@ flutter:
   # downloaded by every user on first load.
   assets:
     - assets/images/rhu_background.jpg
+    - assets/images/madrid_district_hospital_seal.png
 
   # Atkinson Hyperlegible Next (SIL OFL, see assets/fonts/OFL.txt). Chosen
   # for its distinct 0/O and 1/l/I shapes, which matter when staff read

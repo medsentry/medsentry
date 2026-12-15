@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:medsentry/src/database/simple_database.dart';
 import 'package:medsentry/src/database/storage/storage_interface.dart';
+import 'package:medsentry/src/models/certificate_verification.dart';
 import 'package:medsentry/src/models/system_settings.dart';
 import 'package:medsentry/src/models/user.dart';
 import 'package:medsentry/src/navigation/navigation_memory.dart';
@@ -11,7 +14,9 @@ import 'package:medsentry/src/providers/providers.dart';
 import 'package:medsentry/src/repositories/auth_repository.dart';
 import 'package:medsentry/src/routing/app_router.dart';
 import 'package:medsentry/src/services/audit_service.dart';
+import 'package:medsentry/src/services/certificate_verification_service.dart';
 import 'package:medsentry/src/services/terms_acceptance_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
 class _MemoryDatabaseStorage implements DatabaseStorage {
   String? _store;
@@ -96,6 +101,37 @@ class _RouteTermsAcceptanceService extends TermsAcceptanceService {
   }
 }
 
+class _RouteVerificationService extends CertificateVerificationService {
+  _RouteVerificationService._(this.httpClient, SupabaseClient client)
+    : super(client);
+
+  factory _RouteVerificationService() {
+    final httpClient = MockClient((_) async => http.Response('{}', 200));
+    return _RouteVerificationService._(
+      httpClient,
+      SupabaseClient(
+        'http://localhost:54321',
+        'test-key',
+        httpClient: httpClient,
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      ),
+    );
+  }
+
+  final MockClient httpClient;
+  final verifiedTokens = <String>[];
+
+  void dispose() => httpClient.close();
+
+  @override
+  Future<CertificateVerificationResult> verify(String token) async {
+    verifiedTokens.add(token);
+    return const CertificateVerificationResult(
+      status: CertificateVerificationStatus.notFound,
+    );
+  }
+}
+
 void main() {
   late SimpleDatabase database;
   late User user;
@@ -119,6 +155,20 @@ void main() {
     );
     authRepository = _RouteAuthRepository(database, user);
     termsService = _RouteTermsAcceptanceService(database);
+  });
+
+  test('web certificate verification startup preserves its query token', () {
+    final initialLocation = appInitialLocationForUri(
+      Uri.parse(
+        'https://www.medsentryrhu.com/verify?token=22222222-2222-4222-8222-222222222222',
+      ),
+      isWeb: true,
+    );
+
+    expect(
+      initialLocation,
+      '/verify?token=22222222-2222-4222-8222-222222222222',
+    );
   });
 
   tearDown(() {
@@ -160,12 +210,19 @@ void main() {
     expect(initialLocation, '/login');
   });
 
-  Future<void> mountRouter(WidgetTester tester) async {
+  Future<void> mountRouter(
+    WidgetTester tester, {
+    bool withVerificationService = false,
+  }) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(() => tester.view.resetPhysicalSize());
     addTearDown(() => tester.view.resetDevicePixelRatio());
 
+    final verificationService = withVerificationService
+        ? _RouteVerificationService()
+        : null;
+    if (verificationService != null) addTearDown(verificationService.dispose);
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(database),
@@ -173,6 +230,10 @@ void main() {
         termsAcceptanceServiceProvider.overrideWithValue(termsService),
         currentUserProvider.overrideWith((ref) => user),
         syncStatusProvider.overrideWithValue(SyncStatus.offline),
+        if (verificationService != null)
+          certificateVerificationServiceProvider.overrideWithValue(
+            verificationService,
+          ),
         systemSettingsProvider.overrideWith(
           (ref) => Future.value(const SystemSettings()),
         ),
@@ -191,6 +252,29 @@ void main() {
   }
 
   String currentPath() => router!.routerDelegate.currentConfiguration.uri.path;
+
+  testWidgets('unauthenticated users can open the public verify route', (
+    tester,
+  ) async {
+    await mountRouter(tester, withVerificationService: true);
+
+    authRepository.signedOut = true;
+    container!.read(currentUserProvider.notifier).state = null;
+    router!.go('/verify?token=22222222-2222-4222-8222-222222222222');
+    await tester.pumpAndSettle();
+
+    expect(currentPath(), '/verify');
+    expect(
+      router!.routerDelegate.currentConfiguration.uri.queryParameters['token'],
+      '22222222-2222-4222-8222-222222222222',
+    );
+    expect(
+      find.byKey(const ValueKey('certificate-verification-screen')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('terms-acceptance-screen')), findsNothing);
+    expect(find.text('Sign in to MedSentry'), findsNothing);
+  });
 
   testWidgets('restored_session_redirects_to_terms', (tester) async {
     NavigationMemory.debugReset({'nav.last.restored-staff': '/patients'});
