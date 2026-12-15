@@ -20,6 +20,7 @@ import '../screens/sync_screen.dart';
 import '../screens/rhu_management_screen.dart';
 import '../screens/facility_detail_screen.dart';
 import '../screens/terms_acceptance_screen.dart';
+import '../screens/certificate_verification_screen.dart';
 import '../widgets/app_shell.dart';
 import '../providers/providers.dart';
 import '../models/user.dart';
@@ -102,6 +103,12 @@ Page<void> _noTransitionPage({
 String appInitialLocationForUri(Uri uri, {required bool isWeb}) {
   if (!isWeb) return '/login';
 
+  if (uri.path == '/verify') {
+    return '${uri.path}'
+        '${uri.hasQuery ? '?${uri.query}' : ''}'
+        '${uri.hasFragment ? '#${uri.fragment}' : ''}';
+  }
+
   final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
   if (path != '/reset-password') return '/login';
 
@@ -146,7 +153,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshListenable,
     redirect: (context, state) async {
       try {
-        if (state.uri.path == '/reset-password') return null;
+        if (state.uri.path == '/reset-password' ||
+            state.uri.path == '/verify') {
+          return null;
+        }
 
         var currentUser = ref.read(currentUserProvider);
         final isLoginRoute = state.uri.path == '/login';
@@ -290,6 +300,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => TermsAcceptanceScreen(
           continueTo: state.uri.queryParameters['continue'],
         ),
+      ),
+      GoRoute(
+        path: '/verify',
+        name: 'certificate-verification',
+        builder: (context, state) {
+          final tokens = state.uri.queryParametersAll['token'];
+          return CertificateVerificationScreen(
+            token: tokens?.length == 1 ? tokens!.single : '',
+          );
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

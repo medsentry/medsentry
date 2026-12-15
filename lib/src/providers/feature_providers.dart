@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
 import '../database/simple_database.dart';
 import '../models/models.dart';
 import '../services/certificate_service.dart';
+import '../services/certificate_verification_service.dart';
 import '../services/notification_service.dart';
+import '../utils/file_exporter/file_exporter.dart';
 import '../utils/patient_address_data.dart';
 import 'providers.dart';
 
@@ -163,6 +166,19 @@ final issuedCertificatesProvider = FutureProvider<List<IssuedCertificate>>((
 
 final certificateServiceProvider = Provider<CertificateService>((ref) {
   return CertificateService();
+});
+
+final supabaseClientProvider = Provider<SupabaseClient>((ref) {
+  return Supabase.instance.client;
+});
+
+final certificateVerificationServiceProvider =
+    Provider<CertificateVerificationService>((ref) {
+      return CertificateVerificationService(ref.watch(supabaseClientProvider));
+    });
+
+final fileExporterProvider = Provider<FileExporter>((ref) {
+  return createFileExporter();
 });
 
 /// The municipality of the signed-in user's RHU, when it can be recognised.

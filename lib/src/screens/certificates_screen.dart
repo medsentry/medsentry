@@ -9,7 +9,7 @@ import '../models/models.dart';
 import '../providers/providers.dart';
 import '../services/app_notification.dart';
 import '../services/certificate_service.dart';
-import '../utils/file_exporter/file_exporter.dart';
+import '../services/certificate_verification_service.dart';
 import '../widgets/app_form_dialog.dart';
 import '../navigation/navigation_memory.dart';
 import '../widgets/layout/responsive_layout.dart';
@@ -36,6 +36,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
   final _restDaysController = TextEditingController();
   final _searchArchiveController = TextEditingController();
   bool _isGenerating = false;
+  IssuedCertificate? _certificateNeedingArchive;
+  String? _archiveRetryError;
+  ScaffoldMessengerState? _scaffoldMessenger;
 
   @override
   void initState() {
@@ -49,12 +52,21 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
     _restDaysController.addListener(_onFieldChanged);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _scaffoldMessenger = ScaffoldMessenger.maybeOf(context);
+  }
+
   void _onFieldChanged() {
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    if (_certificateNeedingArchive != null) {
+      _scaffoldMessenger?.hideCurrentMaterialBanner();
+    }
     _tabController.dispose();
     _purposeController.dispose();
     _requesterController.dispose();
@@ -158,7 +170,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Create draft medical certificates, return-to-work clearances, and patient summaries',
+                            'Issue verified medical certificates, return-to-work clearances, and patient summaries',
                             style: TextStyle(
                               fontSize: 13,
                               color: isDark
@@ -809,7 +821,10 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                onPressed: _isGenerating || selectedPatient == null
+                onPressed:
+                    _isGenerating ||
+                        _certificateNeedingArchive != null ||
+                        selectedPatient == null
                     ? null
                     : () => _generate(
                         context,
@@ -850,7 +865,10 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                         : AppColors.lightBorderActive,
                   ),
                 ),
-                onPressed: _isGenerating || selectedPatient == null
+                onPressed:
+                    _isGenerating ||
+                        _certificateNeedingArchive != null ||
+                        selectedPatient == null
                     ? null
                     : () => _generate(
                         context,
@@ -860,7 +878,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                       ),
                 icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
                 label: const Text(
-                  'Export Draft PDF',
+                  'Export PDF',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                 ),
               ),
@@ -1371,7 +1389,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                           width: 400,
                           height: 566,
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(28, 16, 28, 20),
+                            padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -1450,9 +1468,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     _buildSealPlaceholder(38),
                                   ],
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 4),
                                 Divider(height: 1, color: Colors.grey.shade700),
-                                const SizedBox(height: 7),
+                                const SizedBox(height: 4),
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: SizedBox(
@@ -1484,7 +1502,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 6),
                                 Center(
                                   child: Column(
                                     children: [
@@ -1506,7 +1524,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 8),
                                 Text(
                                   'This is to certify that',
                                   style: TextStyle(
@@ -1519,7 +1537,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                   'Patient Name',
                                   selectedPatient?.fullName ?? '',
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 4),
                                 Row(
                                   children: [
                                     Expanded(
@@ -1544,17 +1562,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 4),
                                 _previewDocumentField(
                                   'Citizenship',
                                   'Not recorded',
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 4),
                                 _previewDocumentField(
                                   'Residing at',
                                   address.isEmpty ? 'Not recorded' : address,
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 4),
                                 _previewDocumentField(
                                   'Examined on',
                                   examDate == null
@@ -1563,7 +1581,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                           'MMMM d, yyyy',
                                         ).format(examDate),
                                 ),
-                                const SizedBox(height: 9),
+                                const SizedBox(height: 6),
                                 Text(
                                   'with the following findings and/or diagnosis:',
                                   style: TextStyle(
@@ -1590,11 +1608,11 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                       ),
                                     ),
                                   ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
                                 Row(
                                   children: [
                                     Text(
-                                      'This certification is issued at the request of',
+                                      'Issued at the request of',
                                       style: TextStyle(
                                         color: paperText,
                                         fontSize: 7,
@@ -1619,7 +1637,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 4),
                                 _previewDocumentField(
                                   '',
                                   _purposeController.text.trim().isEmpty
@@ -1627,7 +1645,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                       : _purposeController.text.trim(),
                                   maxLines: 2,
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 4),
                                 _previewDocumentField(
                                   'Recommendations',
                                   _recommendationsController.text.trim().isEmpty
@@ -1642,7 +1660,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     width: 170,
                                     child: Column(
                                       children: [
-                                        const SizedBox(height: 24),
+                                        const SizedBox(height: 12),
                                         Container(
                                           height: 1,
                                           color: Colors.grey.shade700,
@@ -1673,7 +1691,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                               fontSize: 7,
                                             ),
                                           ),
-                                        const SizedBox(height: 7),
+                                        const SizedBox(height: 5),
                                         Text(
                                           'DRAFT - NOT VALID FOR OFFICIAL USE',
                                           textAlign: TextAlign.center,
@@ -1687,7 +1705,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
@@ -1697,7 +1715,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                     _buildQrPlaceholder(66),
                                   ],
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 3),
                                 Align(
                                   alignment: Alignment.bottomLeft,
                                   child: Text(
@@ -1964,6 +1982,13 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     final item = filtered[index];
+                    final canRevoke =
+                        item.verificationId != null &&
+                        item.status.toLowerCase() != 'revoked' &&
+                        currentUser?.isActive == true &&
+                        (currentUser?.id == item.issuedByUserId ||
+                            (currentUser?.isAdmin == true &&
+                                currentUser?.clinicId == item.clinicId));
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -2093,6 +2118,18 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
                                   ),
                                 ),
                               ),
+                              if (canRevoke)
+                                IconButton(
+                                  tooltip: 'Revoke Verification',
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(
+                                    Icons.gpp_bad_outlined,
+                                    size: 18,
+                                  ),
+                                  color: Theme.of(context).colorScheme.error,
+                                  onPressed: () =>
+                                      _revokeCertificate(context, item),
+                                ),
                               if (canDelete) ...[
                                 const SizedBox(width: 4),
                                 IconButton(
@@ -2323,6 +2360,108 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
     );
   }
 
+  Future<void> _revokeCertificate(
+    BuildContext context,
+    IssuedCertificate certificate,
+  ) async {
+    final verificationId = certificate.verificationId;
+    if (verificationId == null) return;
+
+    final confirmed = await AppConfirmDialog.show(
+      context,
+      title: 'Revoke Certificate',
+      message:
+          'Revoke verification for certificate ${certificate.id}? Future scans will show it as revoked.',
+      confirmLabel: 'Revoke Certificate',
+      cancelLabel: 'Cancel',
+      busyLabel: 'Revoking…',
+      doneLabel: 'Revoked',
+      icon: Icons.gpp_bad_outlined,
+      type: ConfirmDialogType.danger,
+      isDestructive: true,
+      action: () => ref
+          .read(certificateVerificationServiceProvider)
+          .revoke(verificationId),
+    );
+    if (!confirmed) return;
+
+    try {
+      await ref
+          .read(databaseProvider)
+          .insertIssuedCertificate(certificate.copyWith(status: 'Revoked'));
+    } catch (error) {
+      ref.invalidate(issuedCertificatesProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Certificate was revoked on the server, but its local status could not be updated: $error',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    ref.invalidate(issuedCertificatesProvider);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Certificate ${certificate.id} was revoked.')),
+      );
+    }
+  }
+
+  Future<void> _retryCertificateArchive() async {
+    final certificate = _certificateNeedingArchive;
+    if (!mounted || certificate == null || _isGenerating) return;
+
+    setState(() {
+      _isGenerating = true;
+      _archiveRetryError = null;
+    });
+    try {
+      await ref.read(databaseProvider).insertIssuedCertificate(certificate);
+      if (!mounted) return;
+      setState(() {
+        _certificateNeedingArchive = null;
+        _archiveRetryError = null;
+      });
+      ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+      ref.invalidate(issuedCertificatesProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Certificate ${certificate.id} is now saved locally. You can print or export it from the registry.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _archiveRetryError = error.toString());
+      _showArchiveRetryBanner(context);
+    } finally {
+      if (mounted) setState(() => _isGenerating = false);
+    }
+  }
+
+  void _showArchiveRetryBanner(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentMaterialBanner()
+      ..showMaterialBanner(
+        MaterialBanner(
+          content: Text(
+            'Certificate is issued but not archived locally: $_archiveRetryError',
+          ),
+          actions: [
+            TextButton(
+              onPressed: _retryCertificateArchive,
+              child: const Text('Retry archive'),
+            ),
+          ],
+        ),
+      );
+  }
+
   Future<void> _reissueArchivedCertificate(
     BuildContext context,
     IssuedCertificate item, {
@@ -2358,6 +2497,10 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         issuedByTitle: 'Attending Health Officer',
         licenseNumber: item.licenseNumber,
         certificateNumber: item.id,
+        issuedAt: item.issuedAt,
+        verificationUrl: item.verificationToken == null
+            ? null
+            : verificationUrlForToken(item.verificationToken!),
       );
 
       final filename = '${item.id}_${item.patientName}'.replaceAll(
@@ -2366,11 +2509,13 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
       );
 
       if (exportPdf) {
-        final path = await createFileExporter().saveBinaryFile(
-          filename: '$filename.pdf',
-          bytes: pdfBytes,
-          dialogTitle: 'Export ${item.certificateType} as PDF',
-        );
+        final path = await ref
+            .read(fileExporterProvider)
+            .saveBinaryFile(
+              filename: '$filename.pdf',
+              bytes: pdfBytes,
+              dialogTitle: 'Export ${item.certificateType} as PDF',
+            );
         if (path == null) return;
       } else {
         await service.printCertificate(pdfBytes, filename);
@@ -2425,7 +2570,11 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
       );
       return;
     }
+    if (_certificateNeedingArchive != null) return;
     setState(() => _isGenerating = true);
+    var phase = 'certificate issuance';
+    var certificateIssued = false;
+    var recordArchived = false;
     try {
       final service = ref.read(certificateServiceProvider);
       final user = ref.read(currentUserProvider);
@@ -2449,10 +2598,22 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
       final issuerName = user?.fullName.isNotEmpty == true
           ? user!.fullName
           : 'Attending Health Officer';
-      final certId =
-          'CERT-${DateTime.now().year}-${const Uuid().v4().substring(0, 6).toUpperCase()}';
       final issuedAt = DateTime.now();
+      final isMedicalCertificate =
+          _selectedType == CertificateType.medicalCertificate;
+      final issuance = isMedicalCertificate
+          ? await ref
+                .read(certificateVerificationServiceProvider)
+                .requestIssuance(
+                  certificateType: _selectedType.displayName,
+                  issueDate: issuedAt,
+                )
+          : null;
+      final certId =
+          issuance?.certificateNumber ??
+          'CERT-${issuedAt.year}-${const Uuid().v4().substring(0, 6).toUpperCase()}';
 
+      phase = 'PDF generation';
       final pdfBytes = await service.generateCertificate(
         type: _selectedType,
         patient: selectedPatient,
@@ -2469,20 +2630,17 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         licenseNumber: user?.licenseNumber,
         certificateNumber: certId,
         issuedAt: issuedAt,
+        verificationUrl: issuance == null
+            ? null
+            : verificationUrlForToken(issuance.verificationToken),
       );
 
-      final filename = '${_selectedType.displayName}_${selectedPatient.id}'
-          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-
-      if (exportPdf) {
-        final path = await createFileExporter().saveBinaryFile(
-          filename: '$filename.pdf',
-          bytes: pdfBytes,
-          dialogTitle: 'Export ${_selectedType.displayName} as PDF',
-        );
-        if (path == null) return;
-      } else {
-        await service.printCertificate(pdfBytes, filename);
+      if (issuance != null) {
+        phase = 'server finalization';
+        await ref
+            .read(certificateVerificationServiceProvider)
+            .finalizeIssuance(issuance.verificationId);
+        certificateIssued = true;
       }
 
       final newRecord = IssuedCertificate(
@@ -2501,9 +2659,54 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
         issuedBy: issuerName,
         licenseNumber: user?.licenseNumber,
         clinicId: selectedPatient.clinicId ?? user?.clinicId,
+        verificationId: issuance?.verificationId,
+        verificationToken: issuance?.verificationToken,
+        issuedByUserId: issuance?.issuerUserId,
       );
 
-      await ref.read(databaseProvider).insertIssuedCertificate(newRecord);
+      if (issuance != null) {
+        phase = 'local archive';
+        try {
+          await ref.read(databaseProvider).insertIssuedCertificate(newRecord);
+        } catch (error) {
+          if (mounted && context.mounted) {
+            setState(() {
+              _certificateNeedingArchive = newRecord;
+              _archiveRetryError = error.toString();
+            });
+            _showArchiveRetryBanner(context);
+          }
+          return;
+        }
+        recordArchived = true;
+        ref.invalidate(issuedCertificatesProvider);
+      }
+
+      final filename = '${_selectedType.displayName}_${selectedPatient.id}'
+          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+
+      phase = exportPdf ? 'PDF export' : 'printing';
+      if (exportPdf) {
+        final path = await ref
+            .read(fileExporterProvider)
+            .saveBinaryFile(
+              filename: '$filename.pdf',
+              bytes: pdfBytes,
+              dialogTitle: 'Export ${_selectedType.displayName} as PDF',
+            );
+        if (path == null) return;
+      } else {
+        await service.printCertificate(pdfBytes, filename);
+      }
+
+      if (issuance == null) {
+        phase = 'local archive';
+        await ref.read(databaseProvider).insertIssuedCertificate(newRecord);
+        recordArchived = true;
+        ref.invalidate(issuedCertificatesProvider);
+      }
+
+      phase = 'audit logging';
       await ref
           .read(auditServiceProvider)
           .logAction(
@@ -2528,7 +2731,13 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to generate certificate: $e')),
+          SnackBar(
+            content: Text(
+              certificateIssued && recordArchived
+                  ? 'Certificate was issued and archived, but $phase failed: $e'
+                  : 'Failed during $phase: $e',
+            ),
+          ),
         );
       }
     } finally {
