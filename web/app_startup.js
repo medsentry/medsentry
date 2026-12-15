@@ -195,6 +195,7 @@ if ('serviceWorker' in navigator) {
             newWorker.onstatechange = function() {
               if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                 console.log('[MedSentry PWA] New application version detected.');
+                newWorker.postMessage({ type: 'SKIP_WAITING' });
                 window.dispatchEvent(new CustomEvent('pwa-update-available'));
               }
             };
